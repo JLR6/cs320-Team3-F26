@@ -12,7 +12,7 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-screen w-full items-center justify-center">
       <AppCard className="w-109">
         <AppCardHeader>
-          <div className="text-[11px] bg-[#027BFF] h-4 w-4 rounded-full text-center align-middle text-primary-foreground font-bold mr-2 ml-1 select-none">
+          <div className="text-[11px] bg-brand-blue h-4 w-4 rounded-full text-center align-middle text-primary-foreground font-bold mr-2 ml-1 select-none">
             i
           </div>
           Password Reset

@@ -431,7 +431,7 @@ function AppSidebarFooter({ data }: { data: SidebarData['user'] }) {
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarFooter>
-  ) : null;
+  );
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
