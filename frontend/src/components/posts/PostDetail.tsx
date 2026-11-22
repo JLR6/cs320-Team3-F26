@@ -113,7 +113,11 @@ export function PostDetail({ id }: { id: string }) {
         >
           <ChevronLeft className="size-4" />
         </Button>
-        <UserAvatar name={post.author.username} className="size-9" />
+        <UserAvatar
+          name={post.author.username}
+          avatarUrl={post.author.avatarUrl}
+          className="size-9"
+        />
         <div className="text-sm">
           <p className="font-semibold">{post.author.username}</p>
           {post.createdAt && (

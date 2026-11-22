@@ -48,6 +48,9 @@ import {
   PopoverTriggerDropdown,
 } from '@/components/ui/popover';
 import { useCreatePost } from './posts/CreatePostProvider';
+import { UserAvatar } from './posts/presentation/UserAvatar';
+import { useCurrentUser } from '@/lib/client-utils';
+import { getUser, getProfilePictureUrl } from '@/lib/api/users';
 
 // enums for defined actions in various parts the sidebar
 // passed into ActionMain(type), etc. to get the renderable component
@@ -405,24 +408,66 @@ function UserActionsPopover() {
   ) : null;
 }
 
-/**
- * The SidebarFooter (mapped from data.user)
- */
 function AppSidebarFooter() {
-  return data.user ? (
+  const currentUser = useCurrentUser();
+
+  const [profile, setProfile] = React.useState<{
+    username: string;
+    avatarUrl: string | null;
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (!currentUser) {
+      setProfile(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function fetchProfile() {
+      try {
+        const [user, avatarUrl] = await Promise.all([
+          getUser(currentUser?.id),
+          getProfilePictureUrl(currentUser?.id),
+        ]);
+
+        if (!cancelled) {
+          setProfile({
+            username: user.username,
+            avatarUrl,
+          });
+        }
+      } catch {
+        if (!cancelled) {
+          setProfile(null);
+        }
+      }
+    }
+
+    fetchProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id]);
+
+  if (!currentUser || !profile) return null;
+
+  return (
     <SidebarFooter>
       <SidebarMenu className="p-2">
-        <SidebarMenuItem key="User" className="flex items-center w-full gap-3">
-          <img
-            src={data.user.profilePicture}
-            className="h-12 w-12 rounded-full"
+        <SidebarMenuItem className="flex w-full items-center gap-3">
+          <UserAvatar
+            name={profile.username}
+            avatarUrl={profile.avatarUrl}
+            className="size-12"
           />
-          <span className="font-semibold">{data.user.title}</span>
+          <span className="font-semibold">{profile.username}</span>
           <UserActionsPopover />
         </SidebarMenuItem>
       </SidebarMenu>
     </SidebarFooter>
-  ) : null;
+  );
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

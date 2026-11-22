@@ -15,6 +15,17 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
 
 // ---------- Types for what the backend sends ----------
 
+// Comment as the post_details view embeds it (already includes the username)
+type CommentRow = {
+  id: string;
+  postId: string;
+  author: { id: string; username: string | null; avatarUrl?: string | null };
+  text: string;
+  likeCount: number | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
 // One row from the backend (matches the migrations)
 type PostRow = {
   post_id: string;
@@ -27,6 +38,9 @@ type PostRow = {
   user_space_complexity?: string | null; // TODO: not sent yet
   created_at: string | null;
   updated_at: string | null;
+  author?: { id: string; username: string | null; avatarUrl?: string | null };
+  likedByMe?: boolean;
+  comments?: CommentRow[];
   problemName?: string | null;
   difficulty?: Difficulty | null;
   problemLink?: string | null;
@@ -62,24 +76,21 @@ export class ApiError extends Error {
 
 // ---------- Helpers ----------
 
-// Send a request with the logged-in user's token
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const supabase = createClient();
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new ApiError(401, 'Not logged in');
-
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-      ...init.headers,
+// Backend comment -> the PostComment shape the UI uses
+function toComment(c: CommentRow): PostComment {
+  return {
+    id: c.id,
+    postId: c.postId,
+    author: {
+      id: c.author.id,
+      username: c.author.username ?? 'user',
+      avatarUrl: c.author.avatarUrl ?? null,
     },
-  });
-  if (!res.ok) throw new ApiError(res.status, `Request failed (${res.status})`);
-  if (res.status === 204) return undefined as T; // DELETE has no body
-  return res.json() as Promise<T>;
+    content: c.text,
+    likeCount: c.likeCount ?? 0,
+    createdAt: c.createdAt ?? '',
+    updatedAt: c.updatedAt ?? undefined,
+  };
 }
 
 // Local-only state for features the backend does not have yet
@@ -109,8 +120,11 @@ function toPost(row: PostRow): Post {
   };
   return {
     id: row.post_id,
-    // TODO: backend only sends user_id. Ask for the username to be included.
-    author: { id: row.user_id, username: 'user' },
+    author: {
+      id: row.user_id,
+      username: row.author?.username ?? 'user',
+      avatarUrl: row.author?.avatarUrl ?? null,
+    },
     problem,
     problemNumber: problem.number,
     problemName: problem.title,

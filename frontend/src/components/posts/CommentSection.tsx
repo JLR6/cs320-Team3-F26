@@ -35,14 +35,66 @@ export function CommentSection({
         <p className="text-sm text-muted-foreground">No comments yet.</p>
       )}
       {
-        // for each comment, write the author and then how long ago it was posted
-        comments.map((c) => (
-          <div key={c.id} className="text-sm">
-            <span className="font-medium">{c.author.username}</span>{' '}
-            <span className="text-xs text-muted-foreground">
-              {timeAgo(c.createdAt)}
-            </span>
-            <p>{c.content}</p>
+        onSuccess: () => setEditing(false),
+        onError: (e) =>
+          toast.error(errorMessage(e, "Couldn't save the comment")),
+      },
+    );
+  }
+
+  function del() {
+    remove.mutate(comment.id, {
+      onError: (e) =>
+        toast.error(
+          // the backend refuses to delete a comment that still has likes
+          e instanceof ApiError && e.status === 409
+            ? "This comment has likes, so it can't be deleted"
+            : errorMessage(e, "Couldn't delete the comment"),
+        ),
+    });
+  }
+
+  function cancelEdit() {
+    setDraft(comment.content); // throw away unsaved changes
+    setEditing(false);
+  }
+
+  return (
+    <div className="flex gap-3">
+      <UserAvatar
+        name={comment.author.username}
+        avatarUrl={comment.author.avatarUrl}
+        className="size-8"
+      />
+      <div className="flex-1 rounded-xl bg-muted/60 p-3 text-sm">
+        <p>
+          <span className="font-semibold">{comment.author.username}</span>{' '}
+          <span className="text-xs text-muted-foreground">
+            • {timeAgo(comment.createdAt)}
+            {edited && ' (edited)'}
+          </span>
+        </p>
+
+        {editing ? (
+          <div className="mt-1 space-y-2">
+            <Textarea
+              aria-label="Edit comment"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={2}
+            />
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={cancelEdit}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={save}
+                disabled={!draft.trim() || update.isPending}
+              >
+                Save
+              </Button>
+            </div>
           </div>
         ))
       }
