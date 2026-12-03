@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateChallengeForm } from '@/components/family/create-challenge-form';
@@ -29,13 +28,7 @@ async function canManageFamily(familyId: string) {
   );
 }
 
-export default function FamilyChallengesPage() {
-  const { familyId } = useParams<{ familyId: string }>();
-
-  return <ChallengesContent key={familyId} familyId={familyId} />;
-}
-
-function ChallengesContent({ familyId }: { familyId: string }) {
+export function ChallengesContent({ familyId }: { familyId: string }) {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
