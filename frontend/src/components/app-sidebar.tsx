@@ -53,6 +53,9 @@ import {
   PopoverTriggerDropdown,
 } from '@/components/ui/popover';
 import { useCreatePost } from './posts/CreatePostProvider';
+import { UserAvatar } from './posts/presentation/UserAvatar';
+import { useCurrentUser } from '@/lib/client-utils';
+import { getUser, getProfilePictureUrl } from '@/lib/api/users';
 
 // enums for defined actions in various parts the sidebar
 // passed into ActionMain(type), etc. to get the renderable component
