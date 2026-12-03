@@ -11,6 +11,7 @@ import { useTheme } from 'next-themes';
 import {
   House,
   UserRound,
+  UsersRound,
   ChevronDown,
   Plus,
   Settings,
@@ -85,6 +86,11 @@ const loggedInData = {
       title: 'Profile',
       icon: UserRound,
       url: '/profile/this_is_a_sample_url',
+    },
+    {
+      title: 'Following',
+      icon: UsersRound,
+      url: '/following',
     },
   ],
   // The sidebar's enabled actions (Create Post, Sign up, Log in)
