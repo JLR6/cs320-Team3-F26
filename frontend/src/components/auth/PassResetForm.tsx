@@ -74,7 +74,6 @@ export function UpdatePassword() {
         id="confirmPassword-error"
         message={errors.confirmPassword?.message}
       />
-
       <div className="w-full flex my-2">
         <AppCardButton
           variant="blue"

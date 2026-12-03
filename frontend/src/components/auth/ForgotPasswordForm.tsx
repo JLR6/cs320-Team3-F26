@@ -63,7 +63,7 @@ export function ForgotPasswordForm() {
       {sent && (
         <div
           role="status"
-          className="text-xs font-semibold mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-700 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-400"
+          className="text-xs font-semibold mt-2 rounded-md border border-success-border bg-success p-3 text-success-foreground"
         >
           If an account exists for this email, check your inbox for a password
           reset link.

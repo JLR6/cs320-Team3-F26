@@ -62,7 +62,6 @@ export function CommentSection({
       {comments.length === 0 && (
         <p className="text-sm text-muted-foreground">No comments yet.</p>
       )}
-
       {newestFirst.map((c) => (
         <CommentItem key={c.id} postId={postId} comment={c} userId={userId} />
       ))}
@@ -118,7 +117,11 @@ function CommentItem({
 
   return (
     <div className="flex gap-3">
-      <UserAvatar name={comment.author.username} className="size-8" />
+      <UserAvatar
+        name={comment.author.username}
+        avatarUrl={comment.author.avatarUrl}
+        className="size-8"
+      />
       <div className="flex-1 rounded-xl bg-muted/60 p-3 text-sm">
         <p>
           <span className="font-semibold">{comment.author.username}</span>{' '}
