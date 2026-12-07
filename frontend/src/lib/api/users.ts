@@ -18,9 +18,12 @@ export const getUserByUsername = async (username: string) =>
     await apiFetch(`/users/username/${encodeURIComponent(username)}`),
   );
 
-// Response shape: confirm with backend
-export const getProfilePictureUrl = async (id: string) =>
-  (await apiFetch<{ url: string }>(`/users/${id}/profilePicture`)).url;
+export const getProfilePictureUrl = async (id: string) => {
+  const response = await apiFetch<string | { url: string }>(
+    `/users/${id}/profilePicture`,
+  );
+  return typeof response === 'string' ? response : response.url;
+};
 
 export const updateUser = async (
   id: string,

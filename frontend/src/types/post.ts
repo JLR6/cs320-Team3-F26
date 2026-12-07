@@ -13,7 +13,6 @@ export type Problem = {
 export type PostAuthor = {
   id: string;
   username: string;
-  avatarUrl?: string | null;
 };
 
 export type PostComment = {

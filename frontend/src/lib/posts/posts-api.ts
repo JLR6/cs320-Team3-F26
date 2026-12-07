@@ -83,7 +83,6 @@ function toComment(c: CommentRow): PostComment {
     author: {
       id: c.author.id,
       username: c.author.username ?? 'user',
-      avatarUrl: c.author.profilePicture ?? null,
     },
     content: c.text,
     likeCount: c.likeCount ?? 0,
@@ -116,7 +115,6 @@ function toPost(row: PostRow): Post {
     author: {
       id: row.user_id,
       username: row.author?.username ?? 'user',
-      avatarUrl: row.author?.profilePicture ?? null,
     },
     problem,
     problemNumber: problem.number,

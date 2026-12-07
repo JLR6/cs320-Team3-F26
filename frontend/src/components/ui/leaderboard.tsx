@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Avatar } from '@base-ui/react/avatar';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from 'cn';
@@ -128,27 +129,34 @@ function Leaderboard({
               >
                 {rank}.
               </span>
-              <Avatar.Root className="relative flex size-7 shrink-0 overflow-hidden rounded-full bg-[#c4c4c4]">
-                <Avatar.Image
-                  src={member.profile_picture ?? undefined}
-                  alt=""
-                  className="size-full object-cover"
-                />
-                <Avatar.Fallback
-                  className="relative size-full"
-                  aria-hidden="true"
-                >
-                  <span className="absolute top-[5px] left-2 size-3 rounded-full bg-white" />
-                  <span className="absolute -bottom-1 left-1 h-4 w-5 rounded-t-full bg-white" />
-                </Avatar.Fallback>
-              </Avatar.Root>
+              <Link
+                href={`/profile/${encodeURIComponent(member.username)}`}
+                aria-label={`View ${member.username}'s profile`}
+                className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Avatar.Root className="relative flex size-7 overflow-hidden rounded-full bg-[#c4c4c4]">
+                  <Avatar.Image
+                    src={member.profile_picture ?? undefined}
+                    alt=""
+                    className="size-full object-cover"
+                  />
+                  <Avatar.Fallback
+                    className="relative size-full"
+                    aria-hidden="true"
+                  >
+                    <span className="absolute top-[5px] left-2 size-3 rounded-full bg-white" />
+                    <span className="absolute -bottom-1 left-1 h-4 w-5 rounded-t-full bg-white" />
+                  </Avatar.Fallback>
+                </Avatar.Root>
+              </Link>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-                <span
+                <Link
+                  href={`/profile/${encodeURIComponent(member.username)}`}
                   className="truncate font-semibold"
                   title={member.username}
                 >
                   {member.username}
-                </span>
+                </Link>
                 <span aria-hidden="true" className="text-[#808080]">
                   •
                 </span>

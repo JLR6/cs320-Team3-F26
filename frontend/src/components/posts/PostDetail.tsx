@@ -91,11 +91,18 @@ export function PostDetail({ id }: { id: string }) {
         </Button>
         <UserAvatar
           name={post.author.username}
-          avatarUrl={post.author.avatarUrl}
+          userId={post.author.id}
           className="size-9"
         />
         <div className="text-sm">
-          <p className="font-semibold">{post.author.username}</p>
+          <p>
+            <Link
+              href={`/profile/${encodeURIComponent(post.author.username)}`}
+              className="font-semibold hover:underline"
+            >
+              {post.author.username}
+            </Link>
+          </p>
           {post.createdAt && (
             <p className="text-xs text-muted-foreground">
               {format(new Date(post.createdAt), 'MMM d, yyyy')}

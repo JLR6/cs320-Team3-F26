@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -119,12 +120,17 @@ function CommentItem({
     <div className="flex gap-3">
       <UserAvatar
         name={comment.author.username}
-        avatarUrl={comment.author.avatarUrl}
+        userId={comment.author.id}
         className="size-8"
       />
       <div className="flex-1 rounded-xl bg-muted/60 p-3 text-sm">
         <p>
-          <span className="font-semibold">{comment.author.username}</span>{' '}
+          <Link
+            href={`/profile/${encodeURIComponent(comment.author.username)}`}
+            className="font-semibold hover:underline"
+          >
+            {comment.author.username}
+          </Link>{' '}
           <span className="text-xs text-muted-foreground">
             • {timeAgo(comment.createdAt)}
             {edited && ' (edited)'}

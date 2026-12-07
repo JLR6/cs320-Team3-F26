@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommentSection } from '../CommentSection';
 import * as api from '@/lib/posts/posts-api';
+import { getProfilePictureUrl } from '@/lib/api/users';
 import { makeComment, renderWithQuery } from '@/lib/test-utils';
 
 // fake api so nothing is really sent
@@ -17,12 +18,16 @@ vi.mock('@/lib/posts/posts-api', async (importOriginal) => ({
 
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast: { error: toastError } }));
+vi.mock('@/lib/api/users', () => ({ getProfilePictureUrl: vi.fn() }));
+
+const mockedGetProfilePictureUrl = vi.mocked(getProfilePictureUrl);
 
 const user = userEvent.setup();
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(api.hasLiked).mockResolvedValue(false);
+  mockedGetProfilePictureUrl.mockResolvedValue('https://signed.example/bob.jpg');
 });
 
 describe('CommentSection', () => {
@@ -55,6 +60,27 @@ describe('CommentSection', () => {
     );
     const texts = screen.getAllByText(/first|second/).map((e) => e.textContent);
     expect(texts).toEqual(['second', 'first']);
+  });
+  // repeated comments from one author share one cached signed image request
+  it('links commenters to profiles and caches their profile-picture request', async () => {
+    renderWithQuery(
+      <CommentSection
+        postId="p1"
+        userId="u1"
+        comments={[
+          makeComment({ id: 'c1', author: { id: 'user2', username: 'bob' } }),
+          makeComment({ id: 'c2', author: { id: 'user2', username: 'bob' } }),
+        ]}
+      />,
+    );
+
+    for (const link of screen.getAllByRole('link', { name: 'bob' })) {
+      expect(link).toHaveAttribute('href', '/profile/bob');
+    }
+    await waitFor(() =>
+      expect(mockedGetProfilePictureUrl).toHaveBeenCalledWith('user2'),
+    );
+    expect(mockedGetProfilePictureUrl).toHaveBeenCalledTimes(1);
   });
   // submits trimmed text and clears the box
   it('submits trimmed text and clears the box', async () => {

@@ -37,7 +37,7 @@ export function PostCard({
     <article className="flex gap-3">
       <UserAvatar
         name={post.author.username}
-        avatarUrl={post.author.avatarUrl}
+        userId={post.author.id}
         className="size-9"
       />
       <div className="relative min-w-0 flex-1 rounded-xl bg-card p-4">
@@ -50,7 +50,12 @@ export function PostCard({
         {/* Top line: author • problem (difficulty) • time */}
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm">
-            <span className="font-semibold">{post.author.username}</span>
+            <Link
+              href={`/profile/${encodeURIComponent(post.author.username)}`}
+              className="relative z-10 font-semibold hover:underline"
+            >
+              {post.author.username}
+            </Link>
             <span className="mx-2 text-muted-foreground">•</span>
             <Link
               href={`/posts/${post.id}`}
