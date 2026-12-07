@@ -7,6 +7,7 @@ import { UsersModule } from '../modules/users/users.module';
 import { UserFamiliesModule } from '../modules/user-families/user-families.module';
 import { FamiliesModule } from '../modules/families/families.module';
 import { FollowsModule } from '../modules/follows/follows.module';
+import { ChallengesModule } from '../modules/challenges/challenges.module';
 import { PostAudioModule } from '../modules/post-audio/post-audio.module';
 import { UserProblemsModule } from '../modules/user_problems/user_problems.module';
 
@@ -19,6 +20,7 @@ import { UserProblemsModule } from '../modules/user_problems/user_problems.modul
     UsersModule,
     UserFamiliesModule,
     FamiliesModule,
+    ChallengesModule,
     PostAudioModule,
     UserProblemsModule,
     FollowsModule,
