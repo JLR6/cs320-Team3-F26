@@ -27,7 +27,9 @@ beforeEach(() => {
     data: { user: { id: 'user1', user_metadata: { username: 'alice' } } },
   });
   vi.mocked(api.hasLiked).mockResolvedValue(false);
-  mockedGetProfilePictureUrl.mockResolvedValue('https://signed.example/alice.jpg');
+  mockedGetProfilePictureUrl.mockResolvedValue(
+    'https://signed.example/alice.jpg',
+  );
 });
 
 function renderDetail(id = 'p1') {

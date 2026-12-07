@@ -27,7 +27,9 @@ const user = userEvent.setup();
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(api.hasLiked).mockResolvedValue(false);
-  mockedGetProfilePictureUrl.mockResolvedValue('https://signed.example/bob.jpg');
+  mockedGetProfilePictureUrl.mockResolvedValue(
+    'https://signed.example/bob.jpg',
+  );
 });
 
 describe('CommentSection', () => {
