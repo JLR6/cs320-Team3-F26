@@ -16,6 +16,10 @@ export interface UpdateChallengeDto {
   required_easy?: number;
   required_medium?: number;
   required_hard?: number;
+  /** Points each solved problem of that difficulty is worth (0–100). Default 1 / 2 / 3. */
+  points_easy?: number;
+  points_medium?: number;
+  points_hard?: number;
   /** Dates as 'YYYY-MM-DD'. A challenge lasts at most 7 days (end_date - start_date <= 6). */
   start_date?: string;
   end_date?: string;
@@ -30,6 +34,9 @@ export interface CreateChallengeDto {
   required_easy: number;
   required_medium: number;
   required_hard: number;
+  points_easy: number;
+  points_medium: number;
+  points_hard: number;
   start_date: string;
   end_date: string;
   punishment_description: string;
@@ -40,12 +47,16 @@ export interface CreateChallengeDto {
 // Limits. These match the table's CHECK rules, so most mistakes get a clear message here
 // before reaching the database.
 const MAX_REQUIRED = 100;
+const MAX_POINTS = 100;
+// Same defaults as the table (20261208120000_move_requirements_to_challenges.sql).
+const DEFAULT_POINTS = { points_easy: 1, points_medium: 2, points_hard: 3 } as const;
 const MAX_TEXT_LENGTH = 500;
 const MAX_PROBLEMS = 50;
 const MAX_CHALLENGE_DAYS = 7;
 const MAX_POSTGRES_INT = 2147483647;
 
 const COUNT_FIELDS = ['required_easy', 'required_medium', 'required_hard'] as const;
+const POINT_FIELDS = ['points_easy', 'points_medium', 'points_hard'] as const;
 const DATE_FIELDS = ['start_date', 'end_date'] as const;
 const TEXT_FIELDS = ['punishment_description', 'reward_description'] as const;
 
@@ -88,10 +99,10 @@ function parseDate(field: string, value: unknown): string {
   return value;
 }
 
-/** Required counts must be whole numbers from 0 to 100. */
-function parseCount(field: string, value: unknown): number {
-  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > MAX_REQUIRED) {
-    throw new BadRequestException(`${field} must be an integer from 0 to ${MAX_REQUIRED}`);
+/** Required counts and points must be whole numbers from 0 to `max` (100 for both). */
+function parseCount(field: string, value: unknown, max = MAX_REQUIRED): number {
+  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > max) {
+    throw new BadRequestException(`${field} must be an integer from 0 to ${max}`);
   }
   return value as number;
 }
@@ -133,6 +144,8 @@ function parseFields(body: Record<string, unknown>): UpdateChallengeDto {
   for (const [field, value] of Object.entries(body)) {
     if ((COUNT_FIELDS as readonly string[]).includes(field)) {
       result[field as (typeof COUNT_FIELDS)[number]] = parseCount(field, value);
+    } else if ((POINT_FIELDS as readonly string[]).includes(field)) {
+      result[field as (typeof POINT_FIELDS)[number]] = parseCount(field, value, MAX_POINTS);
     } else if ((DATE_FIELDS as readonly string[]).includes(field)) {
       result[field as (typeof DATE_FIELDS)[number]] = parseDate(field, value);
     } else if ((TEXT_FIELDS as readonly string[]).includes(field)) {
@@ -163,7 +176,8 @@ function checkDateRange(startDate: string, endDate: string): void {
 /**
  * Validates a POST body. Nothing is strictly required; missing fields get defaults:
  *   start_date -> today (UTC); end_date -> start_date + 6 days (one full week);
- *   required counts -> 0; descriptions -> ''; problem_order -> [].
+ *   required counts -> 0; points -> 1 / 2 / 3 (easy / medium / hard);
+ *   descriptions -> ''; problem_order -> [].
  */
 export function parseCreateChallenge(body: unknown): CreateChallengeDto {
   if (!isPlainObject(body)) {
@@ -178,6 +192,9 @@ export function parseCreateChallenge(body: unknown): CreateChallengeDto {
     required_easy: fields.required_easy ?? 0,
     required_medium: fields.required_medium ?? 0,
     required_hard: fields.required_hard ?? 0,
+    points_easy: fields.points_easy ?? DEFAULT_POINTS.points_easy,
+    points_medium: fields.points_medium ?? DEFAULT_POINTS.points_medium,
+    points_hard: fields.points_hard ?? DEFAULT_POINTS.points_hard,
     start_date: startDate,
     end_date: endDate,
     punishment_description: fields.punishment_description ?? '',

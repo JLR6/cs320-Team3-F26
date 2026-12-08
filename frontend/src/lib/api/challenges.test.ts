@@ -9,6 +9,7 @@ import {
   createChallenge,
   updateChallenge,
   deleteChallenge,
+  getChallengeStandings,
 } from './challenges';
 
 const familyId = '11111111-1111-4111-8111-111111111111';
@@ -75,6 +76,26 @@ describe('challenges api', () => {
     expect(apiFetch).toHaveBeenCalledWith(
       `/families/${familyId}/challenges/challenge1`,
       { method: 'DELETE' },
+    );
+  });
+
+  // check that standings are fetched for the right challenge in the right family
+  it('gets the standings for a challenge', async () => {
+    const standings = [
+      {
+        user_id: 'u1',
+        points: 6,
+        rank: 1,
+        status: 'completed',
+        outcome: 'Pizza',
+      },
+    ];
+    apiFetch.mockResolvedValue(standings);
+    expect(await getChallengeStandings(familyId, 'challenge1')).toEqual(
+      standings,
+    );
+    expect(apiFetch).toHaveBeenCalledWith(
+      `/families/${familyId}/challenges/challenge1/standings`,
     );
   });
 });

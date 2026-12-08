@@ -29,7 +29,9 @@ describe('Challenges HTTP endpoints', () => {
   const ONE = `${BASE}/${CHALLENGE_ID}`;
   const challenge = { id: CHALLENGE_ID, family_id: FAMILY_ID, problem_order: [1, 2] };
 
-  const service = { create: vi.fn(), findAll: vi.fn(), findOne: vi.fn(), update: vi.fn(), remove: vi.fn() };
+  const service = {
+    create: vi.fn(), findAll: vi.fn(), findOne: vi.fn(), update: vi.fn(), remove: vi.fn(), standings: vi.fn(),
+  };
 
   beforeAll(async () => {
     vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
@@ -62,6 +64,7 @@ describe('Challenges HTTP endpoints', () => {
       ['GET', ONE],
       ['PATCH', ONE],
       ['DELETE', ONE],
+      ['GET', `${ONE}/standings`],
     ] as const)('%s %s returns 401 without a Bearer token', async (method, path) => {
       await send(method, path).send({ required_easy: 1 }).expect(401);
       for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
@@ -82,6 +85,7 @@ describe('Challenges HTTP endpoints', () => {
       ['PATCH', `${BASE}/abc`],
       ['DELETE', `${BASE}/abc`],
       ['GET', `/families/abc/challenges/${CHALLENGE_ID}`],
+      ['GET', `${BASE}/abc/standings`],
     ] as const)('%s %s returns 400 for a non-UUID id', async (method, path) => {
       await send(method, path).set('Authorization', AUTH).send({ required_easy: 1 }).expect(400);
       for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
@@ -98,6 +102,9 @@ describe('Challenges HTTP endpoints', () => {
         required_easy: 2,
         required_medium: 0,
         required_hard: 0,
+        points_easy: 1,
+        points_medium: 2,
+        points_hard: 3,
         start_date: '2026-11-02',
         end_date: '2026-11-08',
         punishment_description: '',
@@ -136,6 +143,20 @@ describe('Challenges HTTP endpoints', () => {
       service.findOne.mockResolvedValue(challenge);
       await http().get(ONE).set('Authorization', AUTH).expect(200, challenge);
       expect(service.findOne).toHaveBeenCalledWith(TOKEN, FAMILY_ID, CHALLENGE_ID);
+    });
+  });
+
+  describe('GET /families/:familyId/challenges/:challengeId/standings', () => {
+    it('returns each member\'s points and reward/punishment', async () => {
+      const standings = [{ user_id: 'u1', points: 6, rank: 1, status: 'completed', outcome: 'Pizza' }];
+      service.standings.mockResolvedValue(standings);
+      await http().get(`${ONE}/standings`).set('Authorization', AUTH).expect(200, standings);
+      expect(service.standings).toHaveBeenCalledWith(TOKEN, FAMILY_ID, CHALLENGE_ID);
+    });
+
+    it('passes through a 404 for non-members', async () => {
+      service.standings.mockRejectedValue(new NotFoundException('Challenge not found'));
+      await http().get(`${ONE}/standings`).set('Authorization', AUTH).expect(404);
     });
   });
 
