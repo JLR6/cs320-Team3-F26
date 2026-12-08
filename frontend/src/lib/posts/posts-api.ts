@@ -19,7 +19,11 @@ export { ApiError };
 type CommentRow = {
   id: string;
   postId: string;
-  author: { id: string; username: string | null };
+  author: {
+    id: string;
+    username: string | null;
+    profilePicture?: string | null;
+  };
   text: string;
   likeCount: number | null;
   createdAt: string | null;
@@ -38,7 +42,11 @@ type PostRow = {
   user_space_complexity?: string | null; // TODO: not sent yet
   created_at: string | null;
   updated_at: string | null;
-  author?: { id: string; username: string | null };
+  author?: {
+    id: string;
+    username: string | null;
+    profilePicture?: string | null;
+  };
   likedByMe?: boolean;
   comments?: CommentRow[];
   problemName?: string | null;
@@ -72,7 +80,10 @@ function toComment(c: CommentRow): PostComment {
   return {
     id: c.id,
     postId: c.postId,
-    author: { id: c.author.id, username: c.author.username ?? 'user' },
+    author: {
+      id: c.author.id,
+      username: c.author.username ?? 'user',
+    },
     content: c.text,
     likeCount: c.likeCount ?? 0,
     createdAt: c.createdAt ?? '',
@@ -101,7 +112,10 @@ function toPost(row: PostRow): Post {
   };
   return {
     id: row.post_id,
-    author: { id: row.user_id, username: row.author?.username ?? 'user' },
+    author: {
+      id: row.user_id,
+      username: row.author?.username ?? 'user',
+    },
     problem,
     problemNumber: problem.number,
     problemName: problem.title,

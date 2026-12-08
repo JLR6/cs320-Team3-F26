@@ -53,7 +53,7 @@ describe('AppCard components', () => {
     );
 
     const button = screen.getByRole('button', { name: 'Continue' });
-    expect(button).toHaveClass('bg-[#027BFF]', 'w-full');
+    expect(button).toHaveClass('bg-brand-blue', 'w-full');
     await user.click(button);
     expect(onClick).toHaveBeenCalledOnce();
   });

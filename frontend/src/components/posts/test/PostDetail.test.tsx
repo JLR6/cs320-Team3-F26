@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PostDetail } from '../PostDetail';
 import * as api from '@/lib/posts/posts-api';
+import { getProfilePictureUrl } from '@/lib/api/users';
 import { FEED_PATH } from '@/lib/utils';
 import { makeComment, makePost, renderWithQuery } from '@/lib/test-utils';
 
@@ -14,6 +15,9 @@ vi.mock('@/lib/posts/posts-api');
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({ auth: { getUser } }),
 }));
+vi.mock('@/lib/api/users', () => ({ getProfilePictureUrl: vi.fn() }));
+
+const mockedGetProfilePictureUrl = vi.mocked(getProfilePictureUrl);
 
 const user = userEvent.setup();
 
@@ -23,6 +27,9 @@ beforeEach(() => {
     data: { user: { id: 'user1', user_metadata: { username: 'alice' } } },
   });
   vi.mocked(api.hasLiked).mockResolvedValue(false);
+  mockedGetProfilePictureUrl.mockResolvedValue(
+    'https://signed.example/alice.jpg',
+  );
 });
 
 function renderDetail(id = 'p1') {
@@ -81,6 +88,10 @@ describe('PostDetail', () => {
     expect(
       await screen.findByRole('heading', { name: /Two Sum/ }), // regular expression
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
+      'href',
+      '/profile/alice',
+    );
     // verify the page provides a back button
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
   });

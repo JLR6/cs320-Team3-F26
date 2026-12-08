@@ -59,6 +59,14 @@ describe('users api', () => {
     expect(apiFetch).toHaveBeenCalledWith('/users/user1/profilePicture');
   });
 
+  // getprofilepictureurl accepts the plain-string response sent by the backend
+  it('getProfilePictureUrl returns a plain-string signed url', async () => {
+    apiFetch.mockResolvedValue('https://signed.example/pfp.jpg');
+    await expect(getProfilePictureUrl('user1')).resolves.toBe(
+      'https://signed.example/pfp.jpg',
+    );
+  });
+
   // updateuser sends a patch with a json body
   it('updateUser sends a PATCH with a JSON body', async () => {
     apiFetch.mockResolvedValue({ ...user, username: 'new_name' });
