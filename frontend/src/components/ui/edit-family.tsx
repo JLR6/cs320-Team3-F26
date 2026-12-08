@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { Dialog } from '@base-ui/react/dialog';
 import { Avatar } from '@base-ui/react/avatar';
 import { ArrowUp, ArrowDown, LogOut, X } from 'lucide-react';
@@ -168,26 +169,33 @@ function EditFamilyBody({
         key={member.user_id}
         className="flex min-h-12 items-center gap-3 px-1"
       >
-        <Avatar.Root className="relative size-7 shrink-0 overflow-hidden rounded-full bg-[#c4c4c4]">
-          <Avatar.Image
-            src={member.profile_picture ?? undefined}
-            alt=""
-            className="size-full object-cover"
-          />
-          <Avatar.Fallback
-            aria-hidden="true"
-            className="relative block size-full"
-          >
-            <span className="absolute top-[5px] left-2 size-3 rounded-full bg-white" />
-            <span className="absolute -bottom-1 left-1 h-4 w-5 rounded-t-full bg-white" />
-          </Avatar.Fallback>
-        </Avatar.Root>
-        <span
+        <Link
+          href={`/profile/${encodeURIComponent(member.username)}`}
+          aria-label={`View ${member.username}'s profile`}
+          className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <Avatar.Root className="relative size-7 overflow-hidden rounded-full bg-[#c4c4c4]">
+            <Avatar.Image
+              src={member.profile_picture ?? undefined}
+              alt=""
+              className="size-full object-cover"
+            />
+            <Avatar.Fallback
+              aria-hidden="true"
+              className="relative block size-full"
+            >
+              <span className="absolute top-[5px] left-2 size-3 rounded-full bg-white" />
+              <span className="absolute -bottom-1 left-1 h-4 w-5 rounded-t-full bg-white" />
+            </Avatar.Fallback>
+          </Avatar.Root>
+        </Link>
+        <Link
+          href={`/profile/${encodeURIComponent(member.username)}`}
           className="min-w-0 truncate font-semibold"
           title={member.username}
         >
           {member.username}
-        </span>
+        </Link>
         {owner && (
           <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-sm text-muted-foreground">
             family owner

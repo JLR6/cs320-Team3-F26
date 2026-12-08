@@ -35,12 +35,27 @@ export function PostCard({
 }: Props) {
   return (
     <article className="flex gap-3">
-      <UserAvatar name={post.author.username} className="size-9" />
-      <div className="relative min-w-0 flex-1 rounded-xl bg-muted/60 p-4">
+      <UserAvatar
+        name={post.author.username}
+        userId={post.author.id}
+        className="size-9"
+      />
+      <div className="relative min-w-0 flex-1 rounded-xl bg-card p-4">
+        {/* Speech-bubble tail: flat top, tip points left, slopes down into the card */}
+        <span
+          aria-hidden
+          className="absolute -left-7 top-10 h-4 w-7 bg-card [clip-path:polygon(0_0,100%_15%,100%_100%)]"
+        />
+
         {/* Top line: author • problem (difficulty) • time */}
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm">
-            <span className="font-semibold">{post.author.username}</span>
+            <Link
+              href={`/profile/${encodeURIComponent(post.author.username)}`}
+              className="relative z-10 font-semibold hover:underline"
+            >
+              {post.author.username}
+            </Link>
             <span className="mx-2 text-muted-foreground">•</span>
             <Link
               href={`/posts/${post.id}`}
