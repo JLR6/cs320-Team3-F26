@@ -11,11 +11,13 @@ export function LikeButton({
   count,
   liked,
   disabled,
+  pending,
   onClick,
 }: {
   count: number;
   liked: boolean;
   disabled?: boolean;
+  pending?: boolean;
   onClick: () => void;
 }) {
   const loginWall = useLoginWall();
@@ -25,7 +27,8 @@ export function LikeButton({
     <button
       type="button"
       onClick={showLoginWall ? () => loginWall?.openLoginWall() : onClick}
-      disabled={disabled && !showLoginWall}
+      // stays clickable when logged out so it can open the popup; locked while a like is saving
+      disabled={(disabled && !showLoginWall) || pending}
       title={disabled ? 'Log in to like' : undefined}
       className="relative z-10 flex items-center gap-1 text-xs text-muted-foreground disabled:cursor-not-allowed"
     >
