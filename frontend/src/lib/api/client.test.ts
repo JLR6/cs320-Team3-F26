@@ -9,11 +9,11 @@ vi.mock('@/lib/supabase/client', () => ({
 import { apiFetch, ApiError } from './client';
 
 const fetchMock = vi.fn();
-// create the smallest successful fetch response used by most tests
+// create successful responses with the text body consumed by the request helper
 const ok = (body: unknown, status = 200) => ({
   ok: true,
   status,
-  json: async () => body,
+  text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
 
 describe('apiFetch', () => {
@@ -35,6 +35,24 @@ describe('apiFetch', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://api.test/users/user1');
     expect(init.headers.get('Authorization')).toBe('Bearer tok');
+  });
+
+  // parse structured successful responses as json
+  it('parses a JSON success response', async () => {
+    fetchMock.mockResolvedValue(ok({ url: 'https://signed.example/pfp.jpg' }));
+
+    await expect(apiFetch<{ url: string }>('/x')).resolves.toEqual({
+      url: 'https://signed.example/pfp.jpg',
+    });
+  });
+
+  // preserve a raw signed url when the backend does not json encode it
+  it('returns a plain-text success response', async () => {
+    fetchMock.mockResolvedValue(ok('https://signed.example/pfp.jpg?token=abc'));
+
+    await expect(apiFetch<string>('/x')).resolves.toBe(
+      'https://signed.example/pfp.jpg?token=abc',
+    );
   });
 
   // sends no authorization header when logged out

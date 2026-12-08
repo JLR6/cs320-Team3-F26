@@ -27,7 +27,17 @@ export async function apiFetch<T>(
     headers,
   });
   if (!res.ok) throw new ApiError(res.status, await readError(res));
-  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+  if (res.status === 204) return undefined as T;
+
+  // parse json when possible while preserving plain text signed urls from the backend
+  const text = await res.text();
+  if (!text) return undefined as T;
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return text as T;
+  }
 }
 
 // Nest sends errors as JSON like { message: 'Comment not found' }, where message
