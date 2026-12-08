@@ -10,7 +10,10 @@ export type Problem = {
   tags: string[];
 };
 
-export type PostAuthor = { id: string; username: string };
+export type PostAuthor = {
+  id: string;
+  username: string;
+};
 
 export type PostComment = {
   id: string;

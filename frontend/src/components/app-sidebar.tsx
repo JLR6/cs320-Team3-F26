@@ -110,7 +110,7 @@ function loggedInData(username: string): SidebarData {
       {
         title: 'Profile',
         icon: UserRound,
-        url: `/profile/${username}`,
+        url: `/profile/${encodeURIComponent(username)}`,
       },
     ],
     enabledActionsMain: [ActionTypeMain.CreatePost],
@@ -430,8 +430,23 @@ function AppSidebarFooter({ data }: { data: SidebarData['user'] }) {
     <SidebarFooter>
       <SidebarMenu className="p-2">
         <SidebarMenuItem key="User" className="flex items-center w-full gap-3">
-          <img src={data.profilePicture} className="h-12 w-12 rounded-full" />
-          <span className="font-semibold">{data.title}</span>
+          <Link
+            href={`/profile/${encodeURIComponent(data.title)}`}
+            aria-label={`View ${data.title}'s profile`}
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <img
+              src={data.profilePicture}
+              alt=""
+              className="h-12 w-12 rounded-full"
+            />
+          </Link>
+          <Link
+            href={`/profile/${encodeURIComponent(data.title)}`}
+            className="font-semibold hover:underline"
+          >
+            {data.title}
+          </Link>
           <UserActionsPopover actions={data.enabledActions} />
         </SidebarMenuItem>
       </SidebarMenu>

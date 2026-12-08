@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -62,7 +63,6 @@ export function CommentSection({
       {comments.length === 0 && (
         <p className="text-sm text-muted-foreground">No comments yet.</p>
       )}
-
       {newestFirst.map((c) => (
         <CommentItem key={c.id} postId={postId} comment={c} userId={userId} />
       ))}
@@ -118,10 +118,19 @@ function CommentItem({
 
   return (
     <div className="flex gap-3">
-      <UserAvatar name={comment.author.username} className="size-8" />
+      <UserAvatar
+        name={comment.author.username}
+        userId={comment.author.id}
+        className="size-8"
+      />
       <div className="flex-1 rounded-xl bg-muted/60 p-3 text-sm">
         <p>
-          <span className="font-semibold">{comment.author.username}</span>{' '}
+          <Link
+            href={`/profile/${encodeURIComponent(comment.author.username)}`}
+            className="font-semibold hover:underline"
+          >
+            {comment.author.username}
+          </Link>{' '}
           <span className="text-xs text-muted-foreground">
             • {timeAgo(comment.createdAt)}
             {edited && ' (edited)'}
