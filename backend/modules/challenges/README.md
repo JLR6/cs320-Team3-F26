@@ -1,7 +1,9 @@
 # Weekly Challenges API
 
 Weekly challenges inside a family: how many Easy / Medium / Hard problems each member should
-solve, an ordered list of specific problems, a reward and a punishment.
+solve, how many points each one is worth, an ordered list of specific problems, a reward and
+a punishment. These used to be set once on the family; they now live on each challenge (see
+Database below).
 
 All routes require `Authorization: Bearer <Supabase access token>` and live under the
 family the challenge belongs to.
@@ -11,6 +13,7 @@ family the challenge belongs to.
 | POST | `/families/:familyId/challenges` | owner, admins | New challenge (201) |
 | GET | `/families/:familyId/challenges` | members | Challenges, newest first, up to 50 (200) |
 | GET | `/families/:familyId/challenges/:challengeId` | members | One challenge (200) |
+| GET | `/families/:familyId/challenges/:challengeId/standings` | members | Points, rank and reward/punishment for each member (200) |
 | PATCH | `/families/:familyId/challenges/:challengeId` | owner, admins | Updated challenge (200) |
 | DELETE | `/families/:familyId/challenges/:challengeId` | owner, admins | Deletes it (204) |
 
@@ -23,6 +26,9 @@ POST (every field is optional; see defaults below):
   "required_easy": 3,
   "required_medium": 2,
   "required_hard": 1,
+  "points_easy": 1,
+  "points_medium": 2,
+  "points_hard": 3,
   "start_date": "2026-11-02",
   "end_date": "2026-11-08",
   "punishment_description": "Loser explains a Hard live",
@@ -34,6 +40,7 @@ POST (every field is optional; see defaults below):
 | Field | Rule | Default |
 | --- | --- | --- |
 | `required_easy`, `required_medium`, `required_hard` | integers 0–100 | 0 |
+| `points_easy`, `points_medium`, `points_hard` | integers 0–100: points per solved problem | 1 / 2 / 3 |
 | `start_date`, `end_date` | real dates as `YYYY-MM-DD`; ends on or after it starts; at most 7 days long | today (UTC) → 6 days later |
 | `punishment_description`, `reward_description` | up to 500 characters (trimmed) | `""` |
 | `problem_order` | up to 50 LeetCode problem numbers, no repeats, in solving order; each must exist in `problems` | `[]` |
@@ -50,6 +57,9 @@ PATCH: any non-empty subset of the same fields. `problem_order` replaces the who
   "required_easy": 3,
   "required_medium": 2,
   "required_hard": 1,
+  "points_easy": 1,
+  "points_medium": 2,
+  "points_hard": 3,
   "start_date": "2026-11-02",
   "end_date": "2026-11-08",
   "punishment_description": "Loser explains a Hard live",
@@ -60,6 +70,38 @@ PATCH: any non-empty subset of the same fields. `problem_order` replaces the who
   "updated_at": "2026-11-01T12:00:00"
 }
 ```
+
+## Standings
+
+`GET /families/:familyId/challenges/:challengeId/standings` returns one row per family
+member, most points first:
+
+```json
+[
+  {
+    "user_id": "<user id>",
+    "solved_easy": 3,
+    "solved_medium": 2,
+    "solved_hard": 1,
+    "points": 10,
+    "rank": 1,
+    "status": "completed",
+    "outcome": "Winner picks next week's problems"
+  }
+]
+```
+
+- A problem counts if the member marked it solved (`user_problems.submission_state`)
+  between `start_date` and `end_date`.
+- `points` = solved Easy × `points_easy` + solved Medium × `points_medium` + solved Hard ×
+  `points_hard`. Ties share a rank (1, 2, 2, 4), like the leaderboard UI.
+- `status` / `outcome`:
+
+| `status` | Meaning | `outcome` |
+| --- | --- | --- |
+| `completed` | met every required count | the reward text |
+| `in_progress` | not yet, and the challenge hasn't ended | `null` |
+| `failed` | the challenge ended without meeting them | the punishment text |
 
 ## Errors
 
@@ -84,10 +126,20 @@ depends on the families migration (`20261029120000_family_endpoints.sql`) for th
 - RLS: members can read; the owner and admins can create, update and delete;
 - a column-level grant so `family_id` and `created_by` can't be changed after creation.
 
+`supabase/migrations/20261208120000_move_requirements_to_challenges.sql` then:
+
+- adds `points_easy` / `points_medium` / `points_hard` (defaults 1 / 2 / 3, range 0–100);
+- copies each family's old target (counts, reward, punishment) into a challenge for the
+  current week, then drops those columns from `families`;
+- adds `get_challenge_standings(challenge_id)`, which scores every member. It can read
+  everyone's progress but first checks the caller is in the family (404 otherwise).
+
 ## Not covered yet
 
-- Tracking each member's progress against a challenge, or a leaderboard.
-- Rewards/punishments are text only; nothing is applied automatically.
+- Rewards/punishments are text only; standings say who gets which, but nothing is
+  applied automatically.
+- `problem_order` isn't used for scoring yet; any solved problem of the right difficulty
+  counts.
 - `problem_order` problems must already be in the `problems` table.
 
 ## Tests

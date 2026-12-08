@@ -33,6 +33,9 @@ describe('ChallengesService', () => {
     required_easy: 3,
     required_medium: 2,
     required_hard: 1,
+    points_easy: 1,
+    points_medium: 2,
+    points_hard: 3,
     start_date: '2026-11-02',
     end_date: '2026-11-08',
     punishment_description: 'Loser explains a Hard',
@@ -47,6 +50,18 @@ describe('ChallengesService', () => {
     created_at: '2026-11-01T12:00:00',
     updated_at: '2026-11-01T12:00:00',
   };
+
+  /** Two members' standings as get_challenge_standings returns them. */
+  const standings = [
+    {
+      user_id: USER_ID, solved_easy: 3, solved_medium: 2, solved_hard: 1,
+      points: 10, rank: 1, status: 'completed', outcome: 'Winner picks next week',
+    },
+    {
+      user_id: '44444444-4444-4444-8444-444444444444', solved_easy: 1, solved_medium: 0, solved_hard: 0,
+      points: 1, rank: 2, status: 'in_progress', outcome: null,
+    },
+  ];
 
   /** Queues Supabase Auth's answer to "who is this token?". */
   const loggedIn = () => fetchMock.mockResolvedValueOnce(Response.json({ id: USER_ID }));
@@ -301,6 +316,46 @@ describe('ChallengesService', () => {
       await expect(service.remove(TOKEN, FAMILY_ID, CHALLENGE_ID)).rejects.toBeInstanceOf(
         InternalServerErrorException,
       );
+    });
+  });
+
+  describe('standings', () => {
+    it('checks the challenge is in this family, then calls get_challenge_standings', async () => {
+      loggedIn();
+      challengeVisible();
+      fetchMock.mockResolvedValueOnce(Response.json(standings));
+      await expect(service.standings(TOKEN, FAMILY_ID, CHALLENGE_ID)).resolves.toEqual(standings);
+
+      // First query: the challenge, looked up within the family.
+      const check = requestAt(1);
+      expect(check.url.pathname).toBe('/rest/v1/challenges');
+      expect(check.url.searchParams.get('family_id')).toBe(`eq.${FAMILY_ID}`);
+      // Then the database function, as the logged-in user.
+      const req = requestAt();
+      expect(req.method).toBe('POST');
+      expect(req.url.pathname).toBe('/rest/v1/rpc/get_challenge_standings');
+      expect(req.body).toEqual({ p_challenge_id: CHALLENGE_ID });
+      expect(req.headers.get('authorization')).toBe(`Bearer ${TOKEN}`);
+    });
+
+    it('returns 404 for a challenge outside this family without calling the function', async () => {
+      loggedIn();
+      fetchMock.mockResolvedValueOnce(Response.json([]));
+      await expect(service.standings(TOKEN, FAMILY_ID, CHALLENGE_ID)).rejects.toThrow(
+        new NotFoundException('Challenge not found'),
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['LMF02 (not a member)', 'LMF02', 400, NotFoundException],
+      ['28000 (not logged in)', '28000', 400, UnauthorizedException],
+      ['an unexpected error', 'XX000', 500, InternalServerErrorException],
+    ])('maps %s from the function', async (_label, code, status, Expected) => {
+      loggedIn();
+      challengeVisible();
+      fetchMock.mockResolvedValueOnce(dbError(code, status));
+      await expect(service.standings(TOKEN, FAMILY_ID, CHALLENGE_ID)).rejects.toBeInstanceOf(Expected);
     });
   });
 });

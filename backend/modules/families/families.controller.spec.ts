@@ -115,24 +115,31 @@ describe('Families HTTP endpoints', () => {
   });
 
   describe('families', () => {
-    it('POST /families creates a family with defaults and returns 201', async () => {
+    it('POST /families creates a family from its trimmed name and returns 201', async () => {
       service.create.mockResolvedValue(family);
       await http().post('/families').set('Authorization', AUTH)
         .send({ name: ' Graph Grinders ' }).expect(201, family);
-      expect(service.create).toHaveBeenCalledWith(TOKEN, {
-        name: 'Graph Grinders',
-        required_easy: 0,
-        required_medium: 0,
-        required_hard: 0,
-        reward_decription: '',
-        punishment_decription: '',
-      });
+      expect(service.create).toHaveBeenCalledWith(TOKEN, { name: 'Graph Grinders' });
     });
 
     it('POST /families returns 400 for an invalid body', async () => {
-      await http().post('/families').set('Authorization', AUTH).send({ required_easy: 2 }).expect(400);
+      await http().post('/families').set('Authorization', AUTH).send({ nickname: 'x' }).expect(400);
       expect(service.create).not.toHaveBeenCalled();
     });
+
+    // The weekly target moved to challenges; old clients get a message saying where it went.
+    it.each(['required_easy', 'required_medium', 'required_hard', 'reward_decription', 'punishment_decription'])(
+      'POST and PATCH reject %s and point to challenges',
+      async (field) => {
+        const res = await http().post('/families').set('Authorization', AUTH)
+          .send({ name: 'A', [field]: 1 }).expect(400);
+        expect(res.body.message).toContain('weekly challenge');
+        await http().patch(`/families/${FAMILY_ID}`).set('Authorization', AUTH)
+          .send({ [field]: 1 }).expect(400);
+        expect(service.create).not.toHaveBeenCalled();
+        expect(service.update).not.toHaveBeenCalled();
+      },
+    );
 
     it('POST /families passes through a 409 (5-family limit)', async () => {
       service.create.mockRejectedValue(new ConflictException('You can belong to at most 5 families'));

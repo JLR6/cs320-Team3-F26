@@ -40,28 +40,22 @@ All routes require `Authorization: Bearer <Supabase access token>`; families are
 
 ## Request bodies
 
-POST `/families`. Only `name` is required; the rest default to `0` / `""`:
+POST `/families` and PATCH `/families/:familyId`:
 
 ```json
-{
-  "name": "Graph Grinders",
-  "required_easy": 3,
-  "required_medium": 2,
-  "required_hard": 1,
-  "reward_decription": "Winner picks next week's problems",
-  "punishment_decription": "Loser explains a Hard live"
-}
+{ "name": "Graph Grinders" }
 ```
 
-PATCH `/families/:familyId`: any non-empty subset of the same fields.
+The weekly target (required Easy/Medium/Hard counts, reward and punishment) is no longer
+on the family. It's set on each weekly challenge instead: see
+[`modules/challenges`](../challenges/README.md). Sending one of the old fields
+(`required_*`, `reward_decription`, `punishment_decription`) returns 400 with a message
+saying so.
 
 PUT `/families/:familyId/owner` and POST `/families/:familyId/admins`:
 `{ "user_id": "<uuid of a family member>" }`
 
-Field rules: `name` 1–100 characters (trimmed); `required_*` integers 0–1000;
-reward/punishment text up to 500 characters. Unknown fields are rejected with 400.
-Field names match the `families` table, including its spelling of `reward_decription`
-and `punishment_decription`.
+Field rules: `name` 1–100 characters (trimmed). Unknown fields are rejected with 400.
 
 ## Responses
 
@@ -71,11 +65,6 @@ A family:
 {
   "id": "11111111-1111-4111-8111-111111111111",
   "name": "Graph Grinders",
-  "required_easy": 3,
-  "required_medium": 2,
-  "required_hard": 1,
-  "reward_decription": "Winner picks next week's problems",
-  "punishment_decription": "Loser explains a Hard live",
   "created_at": "2026-10-29T12:00:00",
   "updated_at": "2026-10-29T12:00:00"
 }
@@ -111,6 +100,13 @@ the other family migrations). It:
 - removes the old "Owners can add new owners" policy. Its condition compared
   `family_owners.family_id` to itself, so an owner of any family could add owners to every
   family.
+
+`supabase/migrations/20261208120000_move_requirements_to_challenges.sql` then:
+
+- copies each family's existing target (counts, reward, punishment) into a challenge for
+  the current week, so nothing is lost;
+- drops those columns from `families`;
+- changes `create_family` to take just the name.
 
 Apply from the repository root against local Supabase:
 
