@@ -140,6 +140,11 @@ const loggedOutData: SidebarData = {
       icon: House,
       url: '/',
     },
+    {
+      title: 'Profile',
+      icon: UserRound,
+      url: '/profile', // your own profile; other people's are /profile/<username>
+    },
   ],
   enabledActionsMain: [ActionTypeMain.SignUp, ActionTypeMain.LogIn],
 };
