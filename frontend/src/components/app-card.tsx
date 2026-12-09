@@ -72,7 +72,7 @@ const appCardButtonVariants = cva('font-semibold rounded-sm mt-5', {
     variant: {
       black:
         'bg-foreground text-background hover:bg-foreground/80 focus:border-foreground',
-      blue: 'bg-[#027BFF] text-primary-foreground hover:bg-[#027BFF]/80 focus:border-[#027BFF] ',
+      blue: 'bg-brand-blue text-primary-foreground hover:bg-brand-blue/80 focus:border-brand-blue',
     },
     size: {
       default: 'h-10 px-4 text-base',

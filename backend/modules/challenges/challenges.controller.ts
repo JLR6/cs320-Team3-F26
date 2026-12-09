@@ -4,6 +4,8 @@
  *   POST   /families/:familyId/challenges                 create   (owner, admins)
  *   GET    /families/:familyId/challenges                 list     (members)
  *   GET    /families/:familyId/challenges/:challengeId    one      (members)
+ *   GET    /families/:familyId/challenges/:challengeId/standings
+ *                                                         points + reward/punishment per member (members)
  *   PATCH  /families/:familyId/challenges/:challengeId    edit     (owner, admins)
  *   DELETE /families/:familyId/challenges/:challengeId    delete   (owner, admins)
  *
@@ -66,6 +68,19 @@ export class ChallengesController {
     @Headers('authorization') authorization?: string,
   ) {
     return this.challengesService.findOne(this.accessToken(authorization), familyId, challengeId);
+  }
+
+  /**
+   * GET /families/:familyId/challenges/:challengeId/standings -> 200 with one row per
+   * member: problems solved, points, rank, and whether they get the reward or punishment.
+   */
+  @Get(':challengeId/standings')
+  standings(
+    @Param('familyId', uuid) familyId: string,
+    @Param('challengeId', uuid) challengeId: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.challengesService.standings(this.accessToken(authorization), familyId, challengeId);
   }
 
   /** PATCH /families/:familyId/challenges/:challengeId -> 200 with the updated challenge. */

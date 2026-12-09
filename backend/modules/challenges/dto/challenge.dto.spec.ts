@@ -25,6 +25,9 @@ describe('parseCreateChallenge', () => {
         required_easy: 3,
         required_medium: 2,
         required_hard: 1,
+        points_easy: 5,
+        points_medium: 10,
+        points_hard: 20,
         start_date: '2026-11-02',
         end_date: '2026-11-08',
         punishment_description: ' Loser explains a Hard ',
@@ -35,6 +38,9 @@ describe('parseCreateChallenge', () => {
       required_easy: 3,
       required_medium: 2,
       required_hard: 1,
+      points_easy: 5,
+      points_medium: 10,
+      points_hard: 20,
       start_date: '2026-11-02',
       end_date: '2026-11-08',
       punishment_description: 'Loser explains a Hard',
@@ -43,11 +49,14 @@ describe('parseCreateChallenge', () => {
     });
   });
 
-  it('fills in defaults for an empty body: a week starting today (UTC), zeros, empty text and list', () => {
+  it('fills in defaults for an empty body: a week starting today (UTC), zeros, 1/2/3 points, empty text and list', () => {
     expect(parseCreateChallenge({})).toEqual({
       required_easy: 0,
       required_medium: 0,
       required_hard: 0,
+      points_easy: 1,
+      points_medium: 2,
+      points_hard: 3,
       start_date: '2026-11-02',
       end_date: '2026-11-08',
       punishment_description: '',
@@ -92,6 +101,10 @@ describe('parseCreateChallenge', () => {
     ['a required count over 100', { required_medium: 101 }],
     ['a decimal required count', { required_hard: 1.5 }],
     ['a required count sent as a string', { required_easy: '3' }],
+    ['negative points', { points_easy: -1 }],
+    ['points over 100', { points_hard: 101 }],
+    ['decimal points', { points_medium: 2.5 }],
+    ['points sent as a string', { points_easy: '1' }],
     ['non-string reward text', { reward_description: 5 }],
     ['punishment text over 500 characters', { punishment_description: 'p'.repeat(501) }],
     ['problem_order that is not an array', { problem_order: 1 }],
@@ -115,6 +128,8 @@ describe('parseCreateChallenge', () => {
       .toThrow('end_date must be a real calendar date');
     expect(() => parseCreateChallenge({ problem_order: [7, 7] }))
       .toThrow('problem_order lists the same problem more than once');
+    expect(() => parseCreateChallenge({ points_hard: 500 }))
+      .toThrow('points_hard must be an integer from 0 to 100');
     expect(() => parseCreateChallenge({ title: 'Week 1' }))
       .toThrow('Unsupported challenge field: title');
   });
@@ -124,6 +139,7 @@ describe('parseCreateChallenge', () => {
 describe('parseUpdateChallenge', () => {
   it('accepts any subset of fields without adding defaults', () => {
     expect(parseUpdateChallenge({ required_hard: 4 })).toEqual({ required_hard: 4 });
+    expect(parseUpdateChallenge({ points_easy: 0, points_hard: 100 })).toEqual({ points_easy: 0, points_hard: 100 });
     expect(parseUpdateChallenge({ reward_description: ' Pizza ', problem_order: [] })).toEqual({
       reward_description: 'Pizza',
       problem_order: [],

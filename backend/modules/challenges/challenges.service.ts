@@ -32,6 +32,10 @@ export interface ChallengeRecord {
   required_easy: number;
   required_medium: number;
   required_hard: number;
+  /** Points per solved problem of each difficulty. */
+  points_easy: number;
+  points_medium: number;
+  points_hard: number;
   start_date: string;
   end_date: string;
   punishment_description: string;
@@ -43,6 +47,29 @@ export interface ChallengeRecord {
   updated_at: string | null;
 }
 
+/**
+ * Where a member stands in a challenge:
+ *   completed    met every required count, so they get the reward
+ *   in_progress  not there yet, and the challenge hasn't ended
+ *   failed       the challenge ended without meeting them, so they get the punishment
+ */
+export type ChallengeStatus = 'completed' | 'in_progress' | 'failed';
+
+/** One row from get_challenge_standings (one per family member, best first). */
+export interface ChallengeStanding {
+  user_id: string;
+  /** Problems solved during the challenge's dates, by difficulty. */
+  solved_easy: number;
+  solved_medium: number;
+  solved_hard: number;
+  points: number;
+  /** 1 = most points. Ties share a rank (1, 2, 2, 4). */
+  rank: number;
+  status: ChallengeStatus;
+  /** The reward text if completed, the punishment text if failed, otherwise null. */
+  outcome: string | null;
+}
+
 /** Shape of a Supabase/PostgREST error we care about. */
 interface DbError {
   code?: string;
@@ -51,6 +78,8 @@ interface DbError {
 
 // Error codes (see the top of the challenges migration).
 // Postgres codes: https://www.postgresql.org/docs/current/errcodes-appendix.html
+const NOT_LOGGED_IN = '28000';
+const NOT_FOUND = 'LMF02'; // challenge missing, or you're not in its family
 const NOT_ALLOWED = '42501'; // Postgres "insufficient_privilege": RLS refused the write
 const CHECK_VIOLATION = '23514'; // dates/counts broke a CHECK rule
 const PROBLEM_NOT_FOUND = 'LMF08'; // a problem in problem_order isn't in public.problems
@@ -147,6 +176,29 @@ export class ChallengesService {
     if (!data) throw new ForbiddenException(MANAGERS_ONLY);
   }
 
+  /**
+   * Points, rank and reward/punishment for every member of the challenge's family
+   * (members only). Worked out by the database function get_challenge_standings in
+   * 20261208120000_move_requirements_to_challenges.sql, which can read every member's
+   * progress but checks first that the caller is in the family.
+   */
+  async standings(accessToken: string, familyId: string, challengeId: string): Promise<ChallengeStanding[]> {
+    const client = await this.getUserClient(accessToken);
+    // Also makes sure the challenge belongs to THIS family (404 otherwise).
+    await this.fetchChallenge(client, familyId, challengeId);
+
+    const { data, error, status } = await client.rpc('get_challenge_standings', {
+      p_challenge_id: challengeId,
+    });
+
+    if (error) {
+      if (error.code === NOT_LOGGED_IN) throw new UnauthorizedException('Invalid or expired access token');
+      if (error.code === NOT_FOUND) throw new NotFoundException('Challenge not found');
+      this.fail(status, 'Unable to fetch challenge standings');
+    }
+    return data as ChallengeStanding[];
+  }
+
   /** Reads one challenge, or throws 404 (RLS hides challenges from non-members). */
   private async fetchChallenge(client: SupabaseClient, familyId: string, challengeId: string): Promise<ChallengeRecord> {
     const { data, error, status } = await client
@@ -192,7 +244,7 @@ export class ChallengesService {
         throw new BadRequestException('problem_order lists the same problem more than once');
       case CHECK_VIOLATION:
         throw new BadRequestException(
-          'A challenge must end on or after it starts, last at most 7 days, and require 0 to 100 problems of each difficulty',
+          'A challenge must end on or after it starts, last at most 7 days, and use 0 to 100 for each required count and point value',
         );
       default:
         this.fail(status, fallbackMessage);
