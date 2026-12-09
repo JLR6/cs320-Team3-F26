@@ -27,6 +27,8 @@ import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/hooks/use-user';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { deleteUser } from '@/lib/api/users';
+import { useRouter } from 'next/navigation';
 
 // shared logic
 type UserAttributes = {
@@ -189,6 +191,89 @@ function UpdateLeetcodeIdDialog(defaultValue?: string) {
   );
 }
 
+function DeleteUserDialog() {
+  const [errorMessage, setErrorMessage] = useState('');
+  const [value, setValue] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const authUser = useUser();
+  const router = useRouter();
+
+  async function handleSubmit(event: React.SubmitEvent) {
+    event.preventDefault();
+    setErrorMessage('');
+    setLoading(true);
+
+    try {
+      // checking the input
+      if (value !== 'delete account') {
+        setErrorMessage('Please type the exact phrase to proceed');
+        setLoading(false);
+        return;
+      }
+
+      // double checking that we're logged in
+      if (!authUser) {
+        setErrorMessage('Please log in to delete your account.');
+        setLoading(false);
+        return;
+      }
+
+      // delete (no return, but will throw if something goes wrong)
+      await deleteUser(authUser!.id);
+
+      // redirect to signup
+      router.replace('/signup');
+      router.refresh();
+      toast.success('Account deleted');
+    } catch {
+      setErrorMessage('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <AppCardHeader>Delete Account?</AppCardHeader>
+
+      <p className="mt-4">
+        Upon deletion, you will lose access to all content, including
+        information, data, and records associated with your account. You will
+        not be able to recover or request to retrieve any account-related
+        content or information. If you're sure, please type the words "delete
+        account" below.{' '}
+      </p>
+
+      <AppCardInput
+        placeholder={'Type "delete account" to proceed'}
+        onChange={(event) => setValue(event.target.value)}
+        disabled={loading}
+      />
+      <FieldError id={'delete-account-error'} message={errorMessage} />
+
+      <div className="w-full flex">
+        <DialogClose
+          render={
+            <AppCardButton size="sm" variant="transparent" className="ml-auto">
+              Cancel
+            </AppCardButton>
+          }
+        />
+        <AppCardButton
+          size="sm"
+          className="ml-2"
+          variant="destructive"
+          type="submit"
+          disabled={loading}
+        >
+          Delete Account
+        </AppCardButton>
+      </div>
+    </form>
+  );
+}
+
 type SettingsSectionsProps = {
   header: string;
   items: { title: string; icon: LucideIcon; dialogContent?: React.ReactNode }[];
@@ -269,7 +354,13 @@ function Settings() {
 
         <SettingsSection
           header="Danger Zone"
-          items={[{ title: 'Delete Account', icon: Trash }]}
+          items={[
+            {
+              title: 'Delete Account',
+              icon: Trash,
+              dialogContent: DeleteUserDialog(),
+            },
+          ]}
           className="text-destructive"
         />
       </div>
