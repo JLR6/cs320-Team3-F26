@@ -62,7 +62,7 @@ function AppCardInput({
       <Label htmlFor={label} className="mb-2">
         {label}
       </Label>
-      <CardInput id={label} className='mt-0' {...props} />
+      <CardInput id={label} className="mt-0" {...props} />
     </div>
   );
 }

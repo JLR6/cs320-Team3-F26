@@ -1,3 +1,5 @@
+'use client';
+
 import { Separator } from '@base-ui/react';
 import {
   Trash,
@@ -9,85 +11,187 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from 'cn';
-import { Dialog, DialogContent, DialogTrigger, DialogClose } from '@/components/ui/dialog';
-import { AppCardHeader, AppCardInput, AppCardButton } from '@/components/app-card';
-// import { FieldError } from './FieldError';
+import {
+  Dialog,
+  DialogContent,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import {
+  AppCardHeader,
+  AppCardInput,
+  AppCardButton,
+} from '@/components/app-card';
+import { FieldError } from './FieldError';
 import { createClient } from '@/lib/supabase/client';
+import { useUser } from '@/hooks/use-user';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
-async function UpdateUsernameDialog() {
+// shared logic
+type UserAttributes = {
+  email?: string;
+  password?: string;
+  data?: object;
+};
 
-  const supabase = createClient();
-  const { data: {user} } = await supabase.auth.getUser();
-  const username = user?.user_metadata.username
+function useUpdatePopupSetup(
+  valueName: string,
+  constructData: (value: string) => UserAttributes,
+  defaultValue: string = '',
+  validate?: (value: string) => Promise<string | null>,
+) {
+  const [errorMessage, setErrorMessage] = useState('');
+  const [value, setValue] = useState(defaultValue);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: React.SubmitEvent) {
+    event.preventDefault();
+    setErrorMessage('');
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      // performing any special validation
+      if (validate) {
+        const validationError = await validate(value);
+        if (validationError) {
+          setErrorMessage(validationError);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // updating
+      const { error } = await supabase.auth.updateUser(constructData(value));
+      if (error) {
+        setErrorMessage(error.message);
+        setLoading(false);
+        return;
+      } else {
+        toast.success(`${valueName} updated`);
+      }
+    } catch {
+      setErrorMessage('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return {
+    errorMessage,
+    setValue,
+    loading,
+    handleSubmit,
+  };
+}
+
+// shared components
+function UpdatePopup(
+  valueName: string,
+  constructData: (value: string) => UserAttributes,
+  defaultValue: string = '',
+  validate?: (value: string) => Promise<string | null>,
+) {
+  const { errorMessage, setValue, loading, handleSubmit } = useUpdatePopupSetup(
+    valueName,
+    constructData,
+    defaultValue,
+    validate,
+  );
 
   return (
-    <DialogContent showCloseButton={false} className="max-w-110!">
-      <AppCardHeader>Update Your Username</AppCardHeader>
-      <AppCardInput defaultValue={username} className="mt-0"/>
+    <form onSubmit={handleSubmit} noValidate>
+      <AppCardHeader>Update Your {valueName}</AppCardHeader>
+      <AppCardInput
+        defaultValue={defaultValue}
+        placeholder={`Enter ${valueName}`}
+        onChange={(event) => setValue(event.target.value)}
+        disabled={loading}
+      />
+      <FieldError
+        id={`${valueName.replace(' ', '')}-error`}
+        message={errorMessage}
+      />
 
-      <div className="w-full flex">
-        <DialogClose render={<AppCardButton size="sm" variant="secondary" className="ml-auto mt-0">Cancel</AppCardButton>} />
-        <AppCardButton size="sm" className="ml-2 mt-0">Save</AppCardButton>
-      </div>
-    </DialogContent>
+      {CancelOrSaveButtons(loading)}
+    </form>
   );
 }
 
-async function UpdateEmailDialog() {
-
-  const supabase = createClient();
-  const { data: {user} } = await supabase.auth.getUser();
-  const email = user?.email
-
+function CancelOrSaveButtons(disabled: boolean) {
   return (
-    <DialogContent showCloseButton={false} className="max-w-110!">
-      <AppCardHeader>Update Your Email</AppCardHeader>
-      <AppCardInput defaultValue={email} className="mt-0"/>
-
-      <div className="w-full flex">
-        <DialogClose render={<AppCardButton size="sm" variant="secondary" className="ml-auto mt-0">Cancel</AppCardButton>} />
-        <AppCardButton size="sm" className="ml-2 mt-0">Save</AppCardButton>
-      </div>
-    </DialogContent>
+    <div className="w-full flex">
+      <DialogClose
+        render={
+          <AppCardButton size="sm" variant="secondary" className="ml-auto">
+            Cancel
+          </AppCardButton>
+        }
+      />
+      <AppCardButton
+        size="sm"
+        className="ml-2"
+        type="submit"
+        disabled={disabled}
+      >
+        Save
+      </AppCardButton>
+    </div>
   );
 }
 
-
-async function UpdatePasswordDialog() {
-
-  return (
-    <DialogContent showCloseButton={false} className="max-w-110!">
-      <AppCardHeader>Password</AppCardHeader>
-      <AppCardInput label="Current Password" className="mt-0 text-muted-foreground" asPassword/>
-      <AppCardInput label="New Password" className="mt-0 text-muted-foreground" asPassword/>
-
-      <div className="w-full flex">
-        <DialogClose render={<AppCardButton size="sm" variant="secondary" className="ml-auto mt-0">Cancel</AppCardButton>} />
-        <AppCardButton size="sm" className="ml-2 mt-0">Save</AppCardButton>
-      </div>
-    </DialogContent>
+function UpdateUsernameDialog(defaultValue?: string) {
+  return UpdatePopup(
+    'Username',
+    (value: string) => ({ data: { username: value } }),
+    defaultValue,
   );
 }
 
+function UpdateEmailDialog(defaultValue?: string) {
+  async function checkUniqueEmail(value: string) {
+    const supabase = createClient();
+    const { data: existingUser, error: checkError } = await supabase
+      .from('users')
+      .select('email')
+      .eq('email', value)
+      .maybeSingle();
+    if (checkError) {
+      return 'Could not check email availability. Please try again.';
+    }
+    if (existingUser) {
+      return 'An account with this email already exists';
+    }
+    return null;
+  }
 
-function UpdateLeetCodeIDDialog() {
+  return UpdatePopup(
+    'Email',
+    (value: string) => ({ email: value }),
+    defaultValue,
+    checkUniqueEmail,
+  );
+}
 
-  return (
-    <DialogContent showCloseButton={false} className="max-w-110!">
-      <AppCardHeader>Update Your LeetCode ID</AppCardHeader>
-      <AppCardInput placeholder="LeetCode ID" className="mt-0"/>
+function UpdatePasswordDialog() {
+  return UpdatePopup('Password', (value: string) => ({
+    data: { username: value },
+  }));
+}
 
-      <div className="w-full flex">
-        <DialogClose render={<AppCardButton size="sm" variant="secondary" className="ml-auto mt-0">Cancel</AppCardButton>} />
-        <AppCardButton size="sm" className="ml-2 mt-0">Save</AppCardButton>
-      </div>
-    </DialogContent>
+function UpdateLeetcodeIdDialog(defaultValue?: string) {
+  return UpdatePopup(
+    'LeetCode ID',
+    (value: string) => ({ data: { leetcode_id: value } }),
+    defaultValue,
   );
 }
 
 type SettingsSectionsProps = {
   header: string;
-  items: { title: string; icon: LucideIcon, dialogContent?: typeof DialogContent }[];
+  items: { title: string; icon: LucideIcon; dialogContent?: React.ReactNode }[];
   className?: string;
 };
 function SettingsSection({ header, items, className }: SettingsSectionsProps) {
@@ -102,7 +206,6 @@ function SettingsSection({ header, items, className }: SettingsSectionsProps) {
       >
         {items.map((item, index) => {
           const Icon = item.icon;
-          const ItemDialogContent = item.dialogContent
 
           return (
             <Dialog key={item.title}>
@@ -117,7 +220,9 @@ function SettingsSection({ header, items, className }: SettingsSectionsProps) {
                 {item.title}
                 <ArrowRight className="h-4.5 w-4.5 ml-auto text-secondary-foreground" />
               </DialogTrigger>
-              {ItemDialogContent ? <ItemDialogContent/> : <DialogContent>{item.title}</DialogContent>}
+              <DialogContent showCloseButton={false} className="max-w-110!">
+                {item.dialogContent}
+              </DialogContent>
             </Dialog>
           );
         })}
@@ -127,16 +232,38 @@ function SettingsSection({ header, items, className }: SettingsSectionsProps) {
 }
 
 function Settings() {
+  const authUser = useUser();
+
   return (
     <div className="w-full flex items-center justify-center">
       <div className="max-w-223 w-full">
         <SettingsSection
           header="General"
           items={[
-            { title: 'Username', icon: UserRound, dialogContent: UpdateUsernameDialog },
-            { title: 'Email', icon: Mail, dialogContent: UpdateEmailDialog },
-            { title: 'Password', icon: Lock, dialogContent: UpdatePasswordDialog },
-            { title: 'LeetCode ID', icon: Link, dialogContent: UpdateLeetCodeIDDialog },
+            {
+              title: 'Username',
+              icon: UserRound,
+              dialogContent: UpdateUsernameDialog(
+                authUser?.user_metadata.username,
+              ),
+            },
+            {
+              title: 'Email',
+              icon: Mail,
+              dialogContent: UpdateEmailDialog(authUser?.email),
+            },
+            {
+              title: 'Password',
+              icon: Lock,
+              dialogContent: UpdatePasswordDialog(),
+            },
+            {
+              title: 'LeetCode ID',
+              icon: Link,
+              dialogContent: UpdateLeetcodeIdDialog(
+                authUser?.user_metadata.leetcode_id,
+              ),
+            },
           ]}
         />
 
