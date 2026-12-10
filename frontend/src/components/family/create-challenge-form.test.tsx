@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ApiError } from '@/lib/api/client';
 
 const { createChallenge, updateChallenge } = vi.hoisted(() => ({
   createChallenge: vi.fn(),
@@ -31,10 +32,65 @@ describe('CreateChallengeForm', () => {
     expect(screen.getByLabelText('Easy')).toBeInTheDocument();
     expect(screen.getByLabelText('Medium')).toBeInTheDocument();
     expect(screen.getByLabelText('Hard')).toBeInTheDocument();
+    expect(screen.getByLabelText('Easy points')).toHaveValue(1);
+    expect(screen.getByLabelText('Medium points')).toHaveValue(2);
+    expect(screen.getByLabelText('Hard points')).toHaveValue(3);
     expect(screen.getByLabelText('Start Date')).toBeInTheDocument();
     expect(screen.getByLabelText('End Date')).toBeInTheDocument();
     expect(screen.getByLabelText('Reward')).toBeInTheDocument();
     expect(screen.getByLabelText('Punishment')).toBeInTheDocument();
+  });
+
+  it('rejects points above the backend limit', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm();
+    await user.clear(screen.getByLabelText('Easy points'));
+    await user.type(screen.getByLabelText('Easy points'), '101');
+    fireEvent.submit(container.querySelector('form')!);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Points per problem must be between 0 and 100.',
+    );
+    expect(createChallenge).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid requirements, dates, and problem numbers', async () => {
+    const { container } = renderForm();
+    const form = container.querySelector('form')!;
+    fireEvent.change(screen.getByLabelText('Easy'), {
+      target: { value: '101' },
+    });
+    fireEvent.submit(form);
+    expect(screen.getByRole('alert')).toHaveTextContent('Problem requirements');
+
+    fireEvent.change(screen.getByLabelText('Easy'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Start Date'), {
+      target: { value: '2026-01-01' },
+    });
+    fireEvent.change(screen.getByLabelText('End Date'), {
+      target: { value: '2026-01-09' },
+    });
+    fireEvent.submit(form);
+    expect(screen.getByRole('alert')).toHaveTextContent('between 1 and 7 days');
+
+    fireEvent.change(screen.getByLabelText('End Date'), {
+      target: { value: '2026-01-07' },
+    });
+    fireEvent.change(screen.getByLabelText('Assigned LeetCode Problems'), {
+      target: { value: '0' },
+    });
+    fireEvent.submit(form);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'positive problem numbers',
+    );
+    expect(createChallenge).not.toHaveBeenCalled();
+  });
+
+  it('updates the end date when the start date changes', () => {
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Start Date'), {
+      target: { value: '2026-01-01' },
+    });
+    expect(screen.getByLabelText('End Date')).toHaveValue('2026-01-07');
   });
 
   // the same problem shouldn't be added twice
@@ -53,6 +109,8 @@ describe('CreateChallengeForm', () => {
     const challenge = { id: 'challenge1' };
     createChallenge.mockResolvedValue(challenge);
     renderForm();
+    await user.clear(screen.getByLabelText('Easy points'));
+    await user.type(screen.getByLabelText('Easy points'), '7');
     await user.click(screen.getByRole('button', { name: 'Create Challenge' }));
     await waitFor(() => {
       expect(createChallenge).toHaveBeenCalledWith(
@@ -61,12 +119,38 @@ describe('CreateChallengeForm', () => {
           required_easy: 0,
           required_medium: 0,
           required_hard: 0,
+          points_easy: 7,
+          points_medium: 2,
+          points_hard: 3,
           problem_order: [],
         }),
       );
     });
 
     expect(onCreated).toHaveBeenCalledWith(challenge);
+  });
+
+  it('submits optional rewards and punishments', async () => {
+    createChallenge.mockResolvedValue({ id: 'challenge2' });
+    renderForm();
+    fireEvent.change(screen.getByLabelText('Reward'), {
+      target: { value: '  Pick a problem  ' },
+    });
+    fireEvent.change(screen.getByLabelText('Punishment'), {
+      target: { value: '  Explain the solution  ' },
+    });
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Create Challenge' }));
+    await waitFor(() =>
+      expect(createChallenge).toHaveBeenCalledWith(
+        'family1',
+        expect.objectContaining({
+          reward_description: 'Pick a problem',
+          punishment_description: 'Explain the solution',
+        }),
+      ),
+    );
   });
 
   // show an error if something goes wrong with the request
@@ -78,6 +162,19 @@ describe('CreateChallengeForm', () => {
     expect(
       await screen.findByText(/Could not create the challenge/),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    [401, 'Please log in'],
+    [403, 'Only family owners and admins'],
+    [400, 'Check your dates and problem numbers'],
+  ])('explains API error %i', async (status, message) => {
+    createChallenge.mockRejectedValue(new ApiError(status, 'Request failed'));
+    renderForm();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Create Challenge' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
   it('lets the user cancel', async () => {
@@ -95,7 +192,7 @@ describe('CreateChallengeForm', () => {
       required_easy: 2,
       required_medium: 1,
       required_hard: 0,
-      points_easy: 1,
+      points_easy: 7,
       points_medium: 2,
       points_hard: 3,
       start_date: '2026-11-12',
@@ -121,6 +218,7 @@ describe('CreateChallengeForm', () => {
     );
 
     expect(screen.getByLabelText('Easy')).toHaveValue(2);
+    expect(screen.getByLabelText('Easy points')).toHaveValue(7);
 
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
@@ -128,10 +226,47 @@ describe('CreateChallengeForm', () => {
       expect(updateChallenge).toHaveBeenCalledWith(
         'family1',
         'challenge1',
-        expect.objectContaining({ required_easy: 2 }),
+        expect.objectContaining({ required_easy: 2, points_easy: 7 }),
       );
     });
 
     expect(onCreated).toHaveBeenCalledWith(challenge);
+  });
+
+  it('keeps an edited challenge open after a save error', async () => {
+    const challenge = {
+      id: 'challenge1',
+      family_id: 'family1',
+      required_easy: 0,
+      required_medium: 0,
+      required_hard: 0,
+      points_easy: 1,
+      points_medium: 2,
+      points_hard: 3,
+      start_date: '2026-11-12',
+      end_date: '2026-11-18',
+      problem_order: [],
+      reward_description: '',
+      punishment_description: '',
+      created_by: 'user1',
+      created_at: null,
+      updated_at: null,
+    };
+    updateChallenge.mockRejectedValue(new Error('Network error'));
+    render(
+      <CreateChallengeForm
+        familyId="family1"
+        challenge={challenge}
+        onCreated={onCreated}
+        onCancel={onCancel}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not update the challenge',
+    );
+    expect(onCreated).not.toHaveBeenCalled();
   });
 });

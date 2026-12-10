@@ -108,7 +108,10 @@ export function ChallengesContent({ familyId }: { familyId: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-6">
+    <section
+      aria-label="Family challenges"
+      className="mx-auto max-w-5xl space-y-6 p-6"
+    >
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Family Challenges</h1>
@@ -197,6 +200,14 @@ export function ChallengesContent({ familyId }: { familyId: string }) {
               </div>
 
               <div>
+                <p className="font-medium">Points per Solved Problem</p>
+                <p className="text-muted-foreground">
+                  Easy: {challenge.points_easy}, Medium:{' '}
+                  {challenge.points_medium}, Hard: {challenge.points_hard}
+                </p>
+              </div>
+
+              <div>
                 <p className="font-medium">Assigned Problems</p>
                 <p className="text-muted-foreground">
                   {challenge.problem_order.length
@@ -217,6 +228,6 @@ export function ChallengesContent({ familyId }: { familyId: string }) {
             </CardContent>
           </Card>
         ))}
-    </main>
+    </section>
   );
 }
