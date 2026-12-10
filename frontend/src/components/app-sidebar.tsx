@@ -113,6 +113,11 @@ function loggedInData(username: string): SidebarData {
         icon: UserRound,
         url: `/profile/${encodeURIComponent(username)}`,
       },
+      {
+        title: 'Following',
+        icon: UsersRound,
+        url: '/following',
+      },
     ],
     enabledActionsMain: [ActionTypeMain.CreatePost],
     navSubmenu: {
