@@ -41,6 +41,8 @@ export interface EditFamilyProps {
   onDemoteAdmin?: (familyId: string, userId: string) => Promise<void>;
   /** DELETE /families/:familyId/members/:userId */
   onRemoveMember?: (familyId: string, userId: string) => Promise<void>;
+  /** PUT /families/:familyId/owner (owner only). */
+  onTransferOwnership?: (familyId: string, userId: string) => Promise<void>;
   /** Optional integration: invitations are not part of the families endpoints. */
   onInvite?: (familyId: string, emails: string[]) => Promise<void>;
 }
@@ -76,6 +78,7 @@ function EditFamilyBody({
   onPromoteAdmin,
   onDemoteAdmin,
   onRemoveMember,
+  onTransferOwnership,
   onInvite,
 }: EditFamilyProps) {
   const id = React.useId();
@@ -229,6 +232,20 @@ function EditFamilyBody({
                     {admin ? 'Demote to Member' : 'Promote to Admin'}
                   </PopoverMenuButton>
                 )}
+                {isOwner && onTransferOwnership && (
+                  <PopoverMenuButton
+                    disabled={busy}
+                    className="min-h-9 text-sm [&_svg]:size-4"
+                    onClick={() =>
+                      void run(() =>
+                        onTransferOwnership(familyId, member.user_id),
+                      )
+                    }
+                  >
+                    <ArrowUp />
+                    Transfer Ownership
+                  </PopoverMenuButton>
+                )}
                 {onRemoveMember && (
                   <PopoverMenuButton
                     disabled={busy}
@@ -269,7 +286,10 @@ function EditFamilyBody({
       <Input
         id={`${id}-name`}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => {
+          setName(event.target.value);
+          setError('');
+        }}
         onBlur={saveName}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();

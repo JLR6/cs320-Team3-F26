@@ -86,7 +86,7 @@ describe('AppSidebar', () => {
     render(sidebar());
     await act(async () => {});
     expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument();
-    expect(screen.getByRole('img')).toHaveAttribute(
+    expect(screen.getByRole('presentation')).toHaveAttribute(
       'src',
       'https://assets.leetcode.com/users/default_avatar.jpg',
     );
@@ -162,13 +162,13 @@ describe('AppSidebar', () => {
     await expectLoggedInSidebar(testAuthUser.user_metadata.username);
 
     // default pfp
-    expect(await screen.findByRole('img')).toHaveAttribute(
+    expect(await screen.findByRole('presentation')).toHaveAttribute(
       'src',
       'https://assets.leetcode.com/users/default_avatar.jpg',
     );
 
     // no families or other links
-    expect((await screen.findAllByRole('link')).length).toEqual(3);
+    expect((await screen.findAllByRole('link')).length).toEqual(5);
   });
 
   it('renders the logged in state (families)', async () => {
@@ -193,7 +193,7 @@ describe('AppSidebar', () => {
     expect(familyB).toHaveAttribute('href', '/family/2');
 
     // no other links
-    expect((await screen.findAllByRole('link')).length).toEqual(5);
+    expect((await screen.findAllByRole('link')).length).toEqual(7);
   });
 
   it('renders the logged in state (pfp)', async () => {
@@ -208,7 +208,7 @@ describe('AppSidebar', () => {
     await expectLoggedInSidebar(testAuthUser.user_metadata.username);
 
     // specified pfp
-    expect(await screen.findByRole('img')).toHaveAttribute(
+    expect(await screen.findByRole('presentation')).toHaveAttribute(
       'src',
       'localhost:3000/this_is_a_fake_url',
     );

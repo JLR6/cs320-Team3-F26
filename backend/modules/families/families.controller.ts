@@ -10,6 +10,7 @@
  *   GET    /families/:familyId/owner               who the owner is              (members)
  *   PUT    /families/:familyId/owner               transfer ownership            (owner)
  *   GET    /families/:familyId/admins              list admins                   (members)
+ *   GET    /families/:familyId/members             family roster                 (members)
  *   POST   /families/:familyId/admins              make a member an admin        (owner)
  *   DELETE /families/:familyId/admins/:userId      make an admin a member again  (owner)
  *   DELETE /families/:familyId/members/:userId     remove someone from the family (owner, admins)
@@ -152,6 +153,15 @@ export class FamiliesController {
   }
 
   // ---------------------------------------------------------------- members
+
+  /** GET /families/:familyId/members -> 200 with the family roster. */
+  @Get(':familyId/members')
+  findMembers(
+    @Param('familyId', uuid) familyId: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.familiesService.findMembers(this.accessToken(authorization), familyId);
+  }
 
   /** DELETE /families/:familyId/members/:userId -> 204 No Content. */
   @Delete(':familyId/members/:userId')

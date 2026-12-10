@@ -53,6 +53,7 @@ import {
   PopoverTriggerDropdown,
 } from '@/components/ui/popover';
 import { useCreatePost } from './posts/CreatePostProvider';
+import { CreateFamilyDialog } from './family/create-family-dialog';
 
 // enums for defined actions in various parts the sidebar
 // passed into ActionMain(type), etc. to get the renderable component
@@ -251,11 +252,11 @@ function ActionsMain({ data }: { data: SidebarData['enabledActionsMain'] }) {
  * Takes an ActionTypeSubmenu and returns the corresponding PopoverMenuButton
  * Note: there is only one ActionTypeSubmenu, but this is written to be extensible
  */
-function ActionSubmenu(type: ActionTypeSubmenu) {
+function ActionSubmenu(type: ActionTypeSubmenu, onCreateFamily: () => void) {
   switch (type) {
     case ActionTypeSubmenu.CreateFamily:
       return (
-        <PopoverMenuButton key={type}>
+        <PopoverMenuButton key={type} onClick={onCreateFamily}>
           <Plus className="h-5! w-5!" />
           {type}
         </PopoverMenuButton>
@@ -266,14 +267,22 @@ function ActionSubmenu(type: ActionTypeSubmenu) {
 /**
  * The Popover for submenu actions (mapped from data.navSubmenu.enabledActions)
  */
-function NavSubmenuPopover({ data }: { data: ActionTypeSubmenu[] }) {
+function NavSubmenuPopover({
+  data,
+  onCreateFamily,
+}: {
+  data: ActionTypeSubmenu[];
+  onCreateFamily: () => void;
+}) {
   return data.length ? (
     <Popover>
       <PopoverTriggerDropdown>
         <Plus />
       </PopoverTriggerDropdown>
 
-      <PopoverContent>{data.map((type) => ActionSubmenu(type))}</PopoverContent>
+      <PopoverContent>
+        {data.map((type) => ActionSubmenu(type, onCreateFamily))}
+      </PopoverContent>
     </Popover>
   ) : null;
 }
@@ -281,7 +290,13 @@ function NavSubmenuPopover({ data }: { data: ActionTypeSubmenu[] }) {
 /**
  * The SidebarGroup containing the submenu (mapped from data.navSubmenu)
  */
-function NavSubmenu({ data }: { data: SidebarData['navSubmenu'] }) {
+function NavSubmenu({
+  data,
+  onCreateFamily,
+}: {
+  data: SidebarData['navSubmenu'];
+  onCreateFamily: () => void;
+}) {
   const current = usePathname();
 
   return data ? (
@@ -301,7 +316,10 @@ function NavSubmenu({ data }: { data: SidebarData['navSubmenu'] }) {
           </CollapsibleTrigger>
 
           {/* Submenu actions popover */}
-          <NavSubmenuPopover data={data.enabledActions} />
+          <NavSubmenuPopover
+            data={data.enabledActions}
+            onCreateFamily={onCreateFamily}
+          />
         </SidebarGroupLabel>
 
         {/* Collapsible list of submenu items, mapped from data.navSubmenu.items */}
@@ -467,37 +485,43 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     profilePicture?: string;
     failed: boolean;
   }>();
+  const [createFamilyOpen, setCreateFamilyOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!username) return;
     let active = true;
 
-    void Promise.allSettled([
-      apiFetch<{ name: string; id: string }[]>('/families'),
-      getProfilePictureUrl(authUser.id),
-    ]).then(([families, profilePicture]) => {
-      if (!active) return;
-      setSidebarData({
-        username,
-        families:
-          families.status === 'fulfilled'
-            ? families.value.map((family) => ({
-                title: family.name,
-                url: `/family/${family.id}`,
-              }))
-            : [],
-        profilePicture:
-          profilePicture.status === 'fulfilled'
-            ? (profilePicture.value ?? undefined)
-            : undefined,
-        failed:
-          families.status === 'rejected' ||
-          profilePicture.status === 'rejected',
+    const load = () => {
+      void Promise.allSettled([
+        apiFetch<{ name: string; id: string }[]>('/families'),
+        getProfilePictureUrl(authUser.id),
+      ]).then(([families, profilePicture]) => {
+        if (!active) return;
+        setSidebarData({
+          username,
+          families:
+            families.status === 'fulfilled'
+              ? families.value.map((family) => ({
+                  title: family.name,
+                  url: `/family/${family.id}`,
+                }))
+              : [],
+          profilePicture:
+            profilePicture.status === 'fulfilled'
+              ? (profilePicture.value ?? undefined)
+              : undefined,
+          failed:
+            families.status === 'rejected' ||
+            profilePicture.status === 'rejected',
+        });
       });
-    });
+    };
+    load();
+    window.addEventListener('families:changed', load);
 
     return () => {
       active = false;
+      window.removeEventListener('families:changed', load);
     };
   }, [username, authUser?.id]);
 
@@ -531,7 +555,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain data={data.navMain} />
         <ActionsMain data={data.enabledActionsMain} />
-        <NavSubmenu data={data.navSubmenu} />
+        <NavSubmenu
+          data={data.navSubmenu}
+          onCreateFamily={() => setCreateFamilyOpen(true)}
+        />
         {currentData?.failed && (
           <p role="status" className="px-4 text-sm text-muted-foreground">
             Could not load sidebar data. Please refresh to try again.
@@ -541,6 +568,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       {/* Sidebar footer, displays user information if available */}
       <AppSidebarFooter data={data.user} />
+
+      <CreateFamilyDialog
+        open={createFamilyOpen}
+        onOpenChange={setCreateFamilyOpen}
+      />
 
       {/* Rail controlling sidebar width */}
       {/* Presently just being used as a separator, with actual sidebar resizing disabled */}
