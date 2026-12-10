@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from './app-sidebar';
@@ -7,6 +7,7 @@ import { getProfilePictureUrl } from '@/lib/api/users';
 import { apiFetch } from '@/lib/api/client';
 import userEvent from '@testing-library/user-event';
 import { CreatePostProvider } from './posts/CreatePostProvider';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // test data
 const testAuthUser = {
@@ -16,6 +17,17 @@ const testAuthUser = {
   user_metadata: { username: 'testuser' },
   app_metadata: {},
 };
+
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+});
 
 // mocking necessary hooks and api calls
 vi.mock('@/hooks/use-mobile', () => ({
@@ -39,11 +51,13 @@ const mockedGetProfilePictureUrl = vi.mocked(getProfilePictureUrl);
 
 function sidebar() {
   return (
-    <CreatePostProvider>
-      <SidebarProvider>
-        <AppSidebar />
-      </SidebarProvider>
-    </CreatePostProvider>
+    <QueryClientProvider client={queryClient}>
+      <CreatePostProvider>
+        <SidebarProvider>
+          <AppSidebar />
+        </SidebarProvider>
+      </CreatePostProvider>
+    </QueryClientProvider>
   );
 }
 
