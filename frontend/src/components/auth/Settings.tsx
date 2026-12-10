@@ -145,10 +145,18 @@ function CancelOrSaveButtons(disabled: boolean) {
 }
 
 function UpdateUsernameForm(defaultValue?: string) {
+  async function checkUsername(value: string) {
+    if (!value.trim()) {
+      return 'Username is required';
+    }
+    return null;
+  }
+
   return UpdateForm(
     'Username',
     (value: string) => ({ data: { username: value } }),
     defaultValue,
+    checkUsername,
   );
 }
 

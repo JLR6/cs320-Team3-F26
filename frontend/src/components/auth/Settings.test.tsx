@@ -15,15 +15,16 @@ const testAuthUser = {
   app_metadata: {},
 };
 
-const { useUser, updateUser, replace, refresh, maybeSingle, deleteUser } = vi.hoisted(() => ({
-  // control authentication and navigation calls in each test
-  useUser: vi.fn(),
-  updateUser: vi.fn(),
-  replace: vi.fn(),
-  refresh: vi.fn(),
-  maybeSingle: vi.fn(),
-  deleteUser: vi.fn(),
-}));
+const { useUser, updateUser, replace, refresh, maybeSingle, deleteUser } =
+  vi.hoisted(() => ({
+    // control authentication and navigation calls in each test
+    useUser: vi.fn(),
+    updateUser: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+    maybeSingle: vi.fn(),
+    deleteUser: vi.fn(),
+  }));
 
 // keep external services isolated from the form tests
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -49,13 +50,6 @@ vi.mock('@/lib/api/users', () => ({
   deleteUser: deleteUser,
 }));
 
-type User = ReturnType<typeof userEvent.setup>;
-async function submitInput(user: User, input: Element, value: string) {
-  // enter provided input and submit the form
-  await user.type(input, value);
-  await user.click(screen.getByRole('button', { name: 'Save' }));
-}
-
 describe('Settings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -66,12 +60,12 @@ describe('Settings', () => {
   it('gets and updates username', async () => {
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Username'}));
+    await user.click(screen.getByRole('button', { name: 'Username' }));
 
     // checking rendered dialog
-    expect(await screen.findByText('Update Your Username')).toBeInTheDocument()
-    const input = screen.getByPlaceholderText('Enter Username')
-    expect(input).toHaveValue('testuser')
+    expect(await screen.findByText('Update Your Username')).toBeInTheDocument();
+    const input = screen.getByPlaceholderText('Enter Username');
+    expect(input).toHaveValue('testuser');
 
     // updating
     await user.clear(input);
@@ -82,16 +76,34 @@ describe('Settings', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Username updated!'),
     );
-    expect(updateUser).toHaveBeenCalledWith({ data: { username: 'user01' } })
+    expect(updateUser).toHaveBeenCalledWith({ data: { username: 'user01' } });
+  });
+
+  it('handles empty username', async () => {
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.click(screen.getByRole('button', { name: 'Username' }));
+    const input = await screen.findByPlaceholderText('Enter Username');
+
+    // updating
+    await user.clear(input);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    // checking rejection
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Username is required',
+    );
   });
 
   it('handles username update failure', async () => {
-    updateUser.mockResolvedValue({error: { code: 'uh_oh', message: 'Failed to update' }});
+    updateUser.mockResolvedValue({
+      error: { code: 'uh_oh', message: 'Failed to update' },
+    });
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Username'}));
-    const input = await screen.findByPlaceholderText('Enter Username')
+    await user.click(screen.getByRole('button', { name: 'Username' }));
+    const input = await screen.findByPlaceholderText('Enter Username');
 
     // updating
     await user.clear(input);
@@ -109,8 +121,8 @@ describe('Settings', () => {
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Username'}));
-    const input = await screen.findByPlaceholderText('Enter Username')
+    await user.click(screen.getByRole('button', { name: 'Username' }));
+    const input = await screen.findByPlaceholderText('Enter Username');
 
     // updating
     await user.clear(input);
@@ -124,16 +136,16 @@ describe('Settings', () => {
   });
 
   it('gets and updates email', async () => {
-    maybeSingle.mockResolvedValue({data: null, error: null});
+    maybeSingle.mockResolvedValue({ data: null, error: null });
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Email'}));
+    await user.click(screen.getByRole('button', { name: 'Email' }));
 
     // checking rendered dialog
-    expect(await screen.findByText('Update Your Email')).toBeInTheDocument()
-    const input = screen.getByPlaceholderText('Enter Email')
-    expect(input).toHaveValue('testuser01@example.com')
+    expect(await screen.findByText('Update Your Email')).toBeInTheDocument();
+    const input = screen.getByPlaceholderText('Enter Email');
+    expect(input).toHaveValue('testuser01@example.com');
 
     // updating
     await user.clear(input);
@@ -144,16 +156,16 @@ describe('Settings', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Email updated!'),
     );
-    expect(updateUser).toHaveBeenCalledWith({ email: 'user01@email.com' })
+    expect(updateUser).toHaveBeenCalledWith({ email: 'user01@email.com' });
   });
 
   it('handles duplicate emails', async () => {
-    maybeSingle.mockResolvedValue({data: testAuthUser, error: null});
+    maybeSingle.mockResolvedValue({ data: testAuthUser, error: null });
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Email'}));
-    const input = await screen.findByPlaceholderText('Enter Email')
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    const input = await screen.findByPlaceholderText('Enter Email');
 
     // updating
     await user.clear(input);
@@ -161,18 +173,18 @@ describe('Settings', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // checking rejection
-     expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'An account with this email already exists',
     );
   });
 
   it('handles email check error', async () => {
-    maybeSingle.mockResolvedValue({data: null, error: { message: 'uh-oh!'}});
+    maybeSingle.mockResolvedValue({ data: null, error: { message: 'uh-oh!' } });
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Email'}));
-    const input = await screen.findByPlaceholderText('Enter Email')
+    await user.click(screen.getByRole('button', { name: 'Email' }));
+    const input = await screen.findByPlaceholderText('Enter Email');
 
     // updating
     await user.clear(input);
@@ -188,12 +200,12 @@ describe('Settings', () => {
   it('gets and updates leetcode id', async () => {
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'LeetCode ID'}));
+    await user.click(screen.getByRole('button', { name: 'LeetCode ID' }));
 
     // checking rendered dialog
-    expect(screen.getByText('Update Your LeetCode ID')).toBeInTheDocument()
-    const input = await screen.findByPlaceholderText('Enter LeetCode ID')
-    expect(input).toHaveValue('leetcodetestuser')
+    expect(screen.getByText('Update Your LeetCode ID')).toBeInTheDocument();
+    const input = await screen.findByPlaceholderText('Enter LeetCode ID');
+    expect(input).toHaveValue('leetcodetestuser');
 
     // updating
     await user.clear(input);
@@ -204,17 +216,19 @@ describe('Settings', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('LeetCode ID updated!'),
     );
-    expect(updateUser).toHaveBeenCalledWith({ data: { leetcode_id: 'leetcodeuser01' } })
+    expect(updateUser).toHaveBeenCalledWith({
+      data: { leetcode_id: 'leetcodeuser01' },
+    });
   });
 
   it('updates password', async () => {
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Password'}));
+    await user.click(screen.getByRole('button', { name: 'Password' }));
 
     // checking rendered dialog
-    expect(screen.getByText('Update Your Password')).toBeInTheDocument()
-    const input = await screen.findByPlaceholderText('Enter Password')
+    expect(screen.getByText('Update Your Password')).toBeInTheDocument();
+    const input = await screen.findByPlaceholderText('Enter Password');
 
     // updating
     await user.type(input, 'testpassword');
@@ -224,19 +238,21 @@ describe('Settings', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Password updated!'),
     );
-    expect(updateUser).toHaveBeenCalledWith({ password: 'testpassword' })
+    expect(updateUser).toHaveBeenCalledWith({ password: 'testpassword' });
   });
 
   it('deletes account', async () => {
-    deleteUser.mockResolvedValue(undefined)
+    deleteUser.mockResolvedValue(undefined);
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Delete Account'}));
+    await user.click(screen.getByRole('button', { name: 'Delete Account' }));
 
     // checking rendered dialog
-    expect(await screen.findByText('Delete Account?')).toBeInTheDocument()
-    const input = screen.getByPlaceholderText('Type "delete account" to proceed')
+    expect(await screen.findByText('Delete Account?')).toBeInTheDocument();
+    const input = screen.getByPlaceholderText(
+      'Type "delete account" to proceed',
+    );
 
     // deleting
     await user.type(input, 'delete account');
@@ -246,14 +262,16 @@ describe('Settings', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Account deleted'),
     );
-    expect(deleteUser).toHaveBeenCalledWith('111-111')
+    expect(deleteUser).toHaveBeenCalledWith('111-111');
   });
 
   it('does not delete account without confirmation', async () => {
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Delete Account'}));
-    const input = await screen.findByPlaceholderText('Type "delete account" to proceed')
+    await user.click(screen.getByRole('button', { name: 'Delete Account' }));
+    const input = await screen.findByPlaceholderText(
+      'Type "delete account" to proceed',
+    );
 
     // deleting
     await user.type(input, 'no');
@@ -266,12 +284,14 @@ describe('Settings', () => {
   });
 
   it('does not delete account without auth', async () => {
-    useUser.mockReturnValue(null)
+    useUser.mockReturnValue(null);
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Delete Account'}));
-    const input = await screen.findByPlaceholderText('Type "delete account" to proceed')
+    await user.click(screen.getByRole('button', { name: 'Delete Account' }));
+    const input = await screen.findByPlaceholderText(
+      'Type "delete account" to proceed',
+    );
 
     // deleting
     await user.type(input, 'delete account');
@@ -283,14 +303,15 @@ describe('Settings', () => {
     );
   });
 
-
   it('handles delete user error', async () => {
-    deleteUser.mockRejectedValue(new Error('uh-oh'))
+    deleteUser.mockRejectedValue(new Error('uh-oh'));
 
     const user = userEvent.setup();
     render(<Settings />);
-    await user.click(screen.getByRole('button', {name: 'Delete Account'}));
-    const input = await screen.findByPlaceholderText('Type "delete account" to proceed')
+    await user.click(screen.getByRole('button', { name: 'Delete Account' }));
+    const input = await screen.findByPlaceholderText(
+      'Type "delete account" to proceed',
+    );
 
     // deleting
     await user.type(input, 'delete account');
@@ -301,5 +322,4 @@ describe('Settings', () => {
       'Something went wrong. Please try again.',
     );
   });
-
 });
