@@ -37,7 +37,7 @@ type UserAttributes = {
   data?: object;
 };
 
-function useUpdatePopupSetup(
+function useUpdateFormSetup(
   valueName: string,
   constructData: (value: string) => UserAttributes,
   defaultValue: string = '',
@@ -72,7 +72,7 @@ function useUpdatePopupSetup(
         setLoading(false);
         return;
       } else {
-        toast.success(`${valueName} updated`);
+        toast.success(`${valueName} updated!`);
       }
     } catch {
       setErrorMessage('Something went wrong. Please try again.');
@@ -90,13 +90,13 @@ function useUpdatePopupSetup(
 }
 
 // shared components
-function UpdatePopup(
+function UpdateForm(
   valueName: string,
   constructData: (value: string) => UserAttributes,
   defaultValue: string = '',
   validate?: (value: string) => Promise<string | null>,
 ) {
-  const { errorMessage, setValue, loading, handleSubmit } = useUpdatePopupSetup(
+  const { errorMessage, setValue, loading, handleSubmit } = useUpdateFormSetup(
     valueName,
     constructData,
     defaultValue,
@@ -144,15 +144,15 @@ function CancelOrSaveButtons(disabled: boolean) {
   );
 }
 
-function UpdateUsernameDialog(defaultValue?: string) {
-  return UpdatePopup(
+function UpdateUsernameForm(defaultValue?: string) {
+  return UpdateForm(
     'Username',
     (value: string) => ({ data: { username: value } }),
     defaultValue,
   );
 }
 
-function UpdateEmailDialog(defaultValue?: string) {
+function UpdateEmailForm(defaultValue?: string) {
   async function checkUniqueEmail(value: string) {
     const supabase = createClient();
     const { data: existingUser, error: checkError } = await supabase
@@ -169,7 +169,7 @@ function UpdateEmailDialog(defaultValue?: string) {
     return null;
   }
 
-  return UpdatePopup(
+  return UpdateForm(
     'Email',
     (value: string) => ({ email: value }),
     defaultValue,
@@ -177,21 +177,21 @@ function UpdateEmailDialog(defaultValue?: string) {
   );
 }
 
-function UpdatePasswordDialog() {
-  return UpdatePopup('Password', (value: string) => ({
-    data: { username: value },
+function UpdatePasswordForm() {
+  return UpdateForm('Password', (value: string) => ({
+    password: value,
   }));
 }
 
-function UpdateLeetcodeIdDialog(defaultValue?: string) {
-  return UpdatePopup(
+function UpdateLeetcodeIdForm(defaultValue?: string) {
+  return UpdateForm(
     'LeetCode ID',
     (value: string) => ({ data: { leetcode_id: value } }),
     defaultValue,
   );
 }
 
-function DeleteUserDialog() {
+function DeleteUserForm() {
   const [errorMessage, setErrorMessage] = useState('');
   const [value, setValue] = useState('');
   const [loading, setLoading] = useState(false);
@@ -214,7 +214,7 @@ function DeleteUserDialog() {
 
       // double checking that we're logged in
       if (!authUser) {
-        setErrorMessage('Please log in to delete your account.');
+        setErrorMessage('Please log in to delete your account');
         setLoading(false);
         return;
       }
@@ -328,25 +328,25 @@ function Settings() {
             {
               title: 'Username',
               icon: UserRound,
-              dialogContent: UpdateUsernameDialog(
-                authUser?.user_metadata.username,
+              dialogContent: UpdateUsernameForm(
+                authUser?.user_metadata?.username,
               ),
             },
             {
               title: 'Email',
               icon: Mail,
-              dialogContent: UpdateEmailDialog(authUser?.email),
+              dialogContent: UpdateEmailForm(authUser?.email),
             },
             {
               title: 'Password',
               icon: Lock,
-              dialogContent: UpdatePasswordDialog(),
+              dialogContent: UpdatePasswordForm(),
             },
             {
               title: 'LeetCode ID',
               icon: Link,
-              dialogContent: UpdateLeetcodeIdDialog(
-                authUser?.user_metadata.leetcode_id,
+              dialogContent: UpdateLeetcodeIdForm(
+                authUser?.user_metadata?.leetcode_id,
               ),
             },
           ]}
@@ -358,7 +358,7 @@ function Settings() {
             {
               title: 'Delete Account',
               icon: Trash,
-              dialogContent: DeleteUserDialog(),
+              dialogContent: DeleteUserForm(),
             },
           ]}
           className="text-destructive"
