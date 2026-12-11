@@ -10,7 +10,7 @@ import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/hooks/use-user';
 import { getProfilePictureUrl } from '@/lib/api/users';
-import { apiFetch } from '@/lib/api/client';
+import { getFamilies } from '@/lib/api/families';
 
 import {
   House,
@@ -473,7 +473,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     let active = true;
 
     void Promise.allSettled([
-      apiFetch<{ name: string; id: string }[]>('/families'),
+      getFamilies(),
       getProfilePictureUrl(authUser.id),
     ]).then(([families, profilePicture]) => {
       if (!active) return;

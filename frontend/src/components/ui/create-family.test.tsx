@@ -1,6 +1,9 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('@/lib/api/client', () => ({ apiFetch }));
 import { CreateFamily, type CreateFamilyProps } from './create-family';
 
 function setup(overrides: Partial<CreateFamilyProps> = {}) {
@@ -15,66 +18,65 @@ function setup(overrides: Partial<CreateFamilyProps> = {}) {
 }
 
 describe('CreateFamily', () => {
-  it('submits a trimmed name with API defaults and closes after success', async () => {
+  beforeEach(() => vi.clearAllMocks());
+  it('submits only a trimmed name and closes after success', async () => {
     const { user, props } = setup();
     await user.type(screen.getByLabelText('Family Name'), '  Graph Grinders  ');
     await user.click(screen.getByRole('button', { name: 'Create Family' }));
     expect(props.onCreateFamily).toHaveBeenCalledWith({
       name: 'Graph Grinders',
-      required_easy: 0,
-      required_medium: 0,
-      required_hard: 0,
-      reward_decription: '',
-      punishment_decription: '',
     });
     expect(props.onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('sends every supported field using the backend names and numeric counts', async () => {
-    const { user, props } = setup({
-      initialValues: { name: 'Initial name', required_easy: 3 },
+  it('calls POST /families by default without requesting problem data', async () => {
+    apiFetch.mockResolvedValue({ id: 'family', name: 'New family' });
+    const { user, props } = setup({ onCreateFamily: undefined });
+    expect(screen.queryByText('Weekly Targets')).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Reward|Punishment/),
+    ).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Family Name'), ' New family ');
+    await user.click(screen.getByRole('button', { name: 'Create Family' }));
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith('/families', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'New family' }),
     });
+    expect(props.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('allows editing an initial name', async () => {
+    const { user, props } = setup({ initialValues: { name: 'Initial name' } });
     await user.clear(screen.getByLabelText('Family Name'));
-    await user.type(screen.getByLabelText('Family Name'), 'New family');
-    await user.clear(screen.getByLabelText('Medium'));
-    await user.type(screen.getByLabelText('Medium'), '2');
-    await user.clear(screen.getByLabelText('Hard'));
-    await user.type(screen.getByLabelText('Hard'), '1');
-    await user.type(
-      screen.getByLabelText(/Reward/),
-      '  Pick the next problems  ',
-    );
-    await user.type(
-      screen.getByLabelText(/Punishment/),
-      '  Explain a Hard problem  ',
-    );
+    await user.type(screen.getByLabelText('Family Name'), 'Renamed family');
     await user.click(screen.getByRole('button', { name: 'Create Family' }));
     expect(props.onCreateFamily).toHaveBeenCalledWith({
-      name: 'New family',
-      required_easy: 3,
-      required_medium: 2,
-      required_hard: 1,
-      reward_decription: 'Pick the next problems',
-      punishment_decription: 'Explain a Hard problem',
+      name: 'Renamed family',
     });
   });
 
-  it('rejects whitespace-only names and enforces the backend count limits', async () => {
+  it('rejects whitespace-only names without calling the API', async () => {
     const { user, props } = setup();
     await user.type(screen.getByLabelText('Family Name'), '   ');
     await user.click(screen.getByRole('button', { name: 'Create Family' }));
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Family name must be 1–100 characters.',
     );
-    await user.type(screen.getByLabelText('Family Name'), 'Family');
-    const easy = screen.getByLabelText('Easy');
-    for (const invalid of ['-1', '1001', '1.5', '']) {
-      await user.clear(easy);
-      if (invalid) await user.type(easy, invalid);
-      expect(easy).toBeInvalid();
-      await user.click(screen.getByRole('button', { name: 'Create Family' }));
-    }
     expect(props.onCreateFamily).not.toHaveBeenCalled();
+    expect(props.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('shows backend errors when using the default create request', async () => {
+    apiFetch.mockRejectedValue(new Error('A Bearer access token is required'));
+    const { user, props } = setup({
+      onCreateFamily: undefined,
+      initialValues: { name: 'Family' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Family' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A Bearer access token is required',
+    );
     expect(props.onOpenChange).not.toHaveBeenCalled();
   });
 
