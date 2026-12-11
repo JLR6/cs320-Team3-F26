@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Cookie = { name: string; value: string; options?: object };
 const { cookieStore, cookies, createServerClient } = vi.hoisted(() => ({
   cookieStore: { getAll: vi.fn(), set: vi.fn() },
   cookies: vi.fn(),

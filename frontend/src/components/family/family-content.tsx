@@ -82,16 +82,24 @@ export function FamilyContent({ familyId }: { familyId: string }) {
   }, [familyId]);
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   useEffect(() => {
-    if (!selectedChallengeId) {
-      setStandings([]);
-      return;
-    }
     let active = true;
-    setStandingsLoading(true);
+    if (!selectedChallengeId) {
+      void Promise.resolve().then(() => {
+        if (!active) return;
+        setStandings([]);
+        setStandingsLoading(false);
+      });
+      return () => {
+        active = false;
+      };
+    }
+    void Promise.resolve().then(() => {
+      if (active) setStandingsLoading(true);
+    });
     getChallengeStandings(familyId, selectedChallengeId)
       .then((data) => {
         if (!active) return;
