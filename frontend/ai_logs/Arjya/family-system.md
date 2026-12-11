@@ -22,7 +22,7 @@ Tokens Used & Dollar Equivalent (if using a free tier, specify how much of your 
 | 1   | Connect the family components, sidebar, feed, and authenticated family flow end to end. | Audited existing frontend routes and the authenticated Families, User Families, Challenges, and Users API contracts.                                                                       |
 | 2   | Keep the implementation aligned to the existing backend.                                | Used the already available family, role, member, challenge, and membership endpoints without adding backend or database changes.                                                           |
 | 3   | Make the family system work from the main feed and sidebar.                             | Added a real `/family/[familyId]` overview, create-family dialog, feed family panel, sidebar creation flow, and refresh notifications after mutations.                                     |
-| 4   | Connect existing family components.                                                     | Connected `Leaderboard`, `EditFamily`, and `ChallengesContent` to authenticated API calls; added ownership transfer, leave, and delete-family controls that respect the current user role. ||
+| 4   | Connect existing family components.                                                     | Connected `Leaderboard`, `EditFamily`, and `ChallengesContent` to authenticated API calls; added ownership transfer, leave, and delete-family controls that respect the current user role. |     |
 
 ### Changes Made
 
