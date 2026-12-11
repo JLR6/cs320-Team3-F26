@@ -37,11 +37,6 @@ import type { CreateFamilyDto, UpdateFamilyDto } from './dto/family.dto';
 export interface FamilyRecord {
   id: string;
   name: string;
-  required_easy: number;
-  required_medium: number;
-  required_hard: number;
-  reward_decription: string;
-  punishment_decription: string;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -95,15 +90,8 @@ export class FamiliesService {
    */
   async create(accessToken: string, input: CreateFamilyDto): Promise<FamilyRecord> {
     const client = await this.getUserClient(accessToken);
-    // Parameter names match create_family(...) in the migration.
-    const { data, error, status } = await client.rpc('create_family', {
-      p_name: input.name,
-      p_required_easy: input.required_easy,
-      p_required_medium: input.required_medium,
-      p_required_hard: input.required_hard,
-      p_reward_description: input.reward_decription,
-      p_punishment_description: input.punishment_decription,
-    });
+    // create_family(p_name) is defined in 20261208120000_move_requirements_to_challenges.sql.
+    const { data, error, status } = await client.rpc('create_family', { p_name: input.name });
 
     if (error) this.failFunction(error, status, 'Unable to create family');
     return data as FamilyRecord;
