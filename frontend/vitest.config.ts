@@ -31,13 +31,9 @@ export default defineConfig({
         'src/app/callback/**/*.{ts,tsx}', // auth callback page is just a redirect and will be tested through e2e tests
         /** TODO not covered in this pr atm **/
         'src/lib/routes.ts', // nothing really here to test besides checking url when going to distinct posts
-        'src/components/searchBar.tsx', // TODO needs unit tests once done with backend integration
-        'src/components/auth/ForgotPasswordForm.tsx', // not a part of this PR, can add after Elizabeth's PR is merged
-        /** ------------------ uncovered ----------------  **/
         'src/types/**/*.{ts,tsx}', // types are not worth testing
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
-        'src/lib/routes.ts', // nothing really here to test besides checking url when going to distinct posts
         'src/lib/mock-user.ts', // mock user is only used in e2e tests, not worth testing through unit tests
       ],
       reporter: ['text', 'html', 'lcov'],
