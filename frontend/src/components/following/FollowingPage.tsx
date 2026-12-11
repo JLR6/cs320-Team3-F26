@@ -12,12 +12,19 @@ export default function FollowingPage() {
   const users = following.following.data;
 
   if (me.isPending || (me.data && following.following.isPending)) {
-    return <p className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">Loading your following list…</p>;
+    return (
+      <p className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">
+        Loading your following list…
+      </p>
+    );
   }
   if (!me.data) {
     return (
       <p className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">
-        <Link href="/login" className="font-semibold text-primary">Log in</Link> to see who you follow.
+        <Link href="/login" className="font-semibold text-primary">
+          Log in
+        </Link>{' '}
+        to see who you follow.
       </p>
     );
   }
@@ -32,27 +39,46 @@ export default function FollowingPage() {
       </header>
 
       {following.following.isError && (
-        <p role="alert" className="text-sm text-destructive">Couldn&apos;t load who you follow. Please try again.</p>
+        <p role="alert" className="text-sm text-destructive">
+          Couldn&apos;t load who you follow. Please try again.
+        </p>
       )}
       {users?.length === 0 && (
-        <p className="text-sm text-muted-foreground">You aren&apos;t following anyone yet. Visit someone&apos;s profile to follow them.</p>
+        <p className="text-sm text-muted-foreground">
+          You aren&apos;t following anyone yet. Visit someone&apos;s profile to
+          follow them.
+        </p>
       )}
       {users && users.length > 0 && (
         <ul aria-label="People you follow" className="space-y-2">
           {users.map((user) => (
-            <li key={user.user_id} className="flex items-center gap-4 rounded-xl border border-border/80 bg-card p-4">
-              <ProfileAvatar name={user.username} picture={user.profile_picture} />
+            <li
+              key={user.user_id}
+              className="flex items-center gap-4 rounded-xl border border-border/80 bg-card p-4"
+            >
+              <ProfileAvatar
+                name={user.username}
+                picture={user.profile_picture}
+              />
               <div className="min-w-0 flex-1">
-                <Link href={`/profile/${encodeURIComponent(user.username)}`} className="block truncate font-semibold hover:underline">
+                <Link
+                  href={`/profile/${encodeURIComponent(user.username)}`}
+                  className="block truncate font-semibold hover:underline"
+                >
                   {user.username}
                 </Link>
-                <span className="text-sm text-muted-foreground">{postedLabel(user.last_posted_at)}</span>
+                <span className="text-sm text-muted-foreground">
+                  {postedLabel(user.last_posted_at)}
+                </span>
               </div>
               <button
                 type="button"
                 className="text-sm font-semibold text-muted-foreground hover:text-foreground"
                 onClick={() => following.unfollow.mutate(user.user_id)}
-                disabled={following.unfollow.isPending && following.unfollow.variables === user.user_id}
+                disabled={
+                  following.unfollow.isPending &&
+                  following.unfollow.variables === user.user_id
+                }
               >
                 Unfollow
               </button>
