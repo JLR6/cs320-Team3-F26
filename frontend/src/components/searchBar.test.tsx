@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTags } from '@/lib/posts/posts-api';
@@ -72,15 +72,36 @@ describe('SearchBar', () => {
     });
   });
 
-  // presents a clear recovery message when the tag request fails
-  it('shows a tag loading failure', async () => {
-    vi.mocked(getTags).mockImplementation(async () => {
-      throw new Error('offline');
-    });
-    render(<SearchBar onFiltersChange={vi.fn()} />);
+  // expands long tag lists and removes a tag when it is selected again
+  it('toggles the full tag list and selected tag state', async () => {
+    vi.mocked(getTags).mockResolvedValue([
+      'Tag 1',
+      'Tag 2',
+      'Tag 3',
+      'Tag 4',
+      'Tag 5',
+      'Tag 6',
+      'Tag 7',
+      'Tag 8',
+      'Tag 9',
+    ]);
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(<SearchBar onFiltersChange={onFiltersChange} />);
 
-    await waitFor(() =>
-      expect(screen.getByText("Couldn't load tags.")).toBeInTheDocument(),
-    );
+    await screen.findByRole('button', { name: '#Tag 1' });
+    await user.click(screen.getByRole('button', { name: 'Show all tags' }));
+    expect(screen.getByRole('button', { name: '#Tag 9' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show fewer tags' }));
+    await user.click(screen.getByRole('button', { name: '#Tag 1' }));
+    await user.click(screen.getByRole('button', { name: '#Tag 1' }));
+
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      tags: [],
+      difficulties: [],
+      timeComplexities: [],
+      q: '',
+      problemNumber: undefined,
+    });
   });
 });

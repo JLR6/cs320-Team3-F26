@@ -16,6 +16,7 @@ import {
   getFamilyOwner,
   leaveFamily,
   removeFamilyAdmin,
+  removeFamilyMember,
   transferFamilyOwnership,
   updateFamily,
   type Family,
@@ -211,6 +212,7 @@ export function FamilyContent({ familyId }: { familyId: string }) {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
+            nativeButton={false}
             render={<Link href={`/family/${familyId}/challenges`} />}
           >
             Challenges
@@ -288,6 +290,7 @@ export function FamilyContent({ familyId }: { familyId: string }) {
         </p>
         <Button
           className="mt-4"
+          nativeButton={false}
           render={<Link href={`/family/${familyId}/challenges`} />}
         >
           View Challenges
@@ -304,6 +307,7 @@ export function FamilyContent({ familyId }: { familyId: string }) {
         currentUserId={user?.id ?? ''}
         open={editOpen}
         onOpenChange={setEditOpen}
+        showInvites={false}
         onUpdateFamily={async (_, patch) => {
           await updateFamily(familyId, patch.name);
           await refreshAfterChange();
@@ -314,6 +318,10 @@ export function FamilyContent({ familyId }: { familyId: string }) {
         }}
         onDemoteAdmin={async (_, userId) => {
           await removeFamilyAdmin(familyId, userId);
+          await refreshAfterChange();
+        }}
+        onRemoveMember={async (_, userId) => {
+          await removeFamilyMember(familyId, userId);
           await refreshAfterChange();
         }}
         onTransferOwnership={async (_, userId) => {

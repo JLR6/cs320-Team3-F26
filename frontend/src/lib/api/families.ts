@@ -64,6 +64,11 @@ export const removeFamilyAdmin = (familyId: string, userId: string) =>
     `/families/${encodeURIComponent(familyId)}/admins/${encodeURIComponent(userId)}`,
     { method: 'DELETE' },
   );
+export const removeFamilyMember = (familyId: string, userId: string) =>
+  apiFetch<void>(
+    `/families/${encodeURIComponent(familyId)}/members/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+  );
 export const leaveFamily = (familyId: string) =>
   apiFetch<void>(`/user-families/${encodeURIComponent(familyId)}`, {
     method: 'DELETE',

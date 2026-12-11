@@ -14,6 +14,7 @@ import {
   getFamilyMembers,
   leaveFamily,
   removeFamilyAdmin,
+  removeFamilyMember,
   transferFamilyOwnership,
   updateFamily,
 } from './families';
@@ -103,5 +104,15 @@ describe('families api', () => {
     expect(apiFetch).toHaveBeenNthCalledWith(4, `/user-families/${familyId}`, {
       method: 'DELETE',
     });
+  });
+
+  // removing a member uses the authenticated family member route
+  it('removes a family member', async () => {
+    apiFetch.mockResolvedValue(undefined);
+    await removeFamilyMember(familyId, userId);
+    expect(apiFetch).toHaveBeenCalledWith(
+      `/families/${familyId}/members/${userId}`,
+      { method: 'DELETE' },
+    );
   });
 });

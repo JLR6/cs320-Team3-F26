@@ -22,7 +22,10 @@ describe('useUser', () => {
   it('returns the initial user and updates after an auth event', async () => {
     const initialUser = { id: 'first-user' };
     const updatedUser = { id: 'second-user' };
-    let listener!: (_event: string, session: { user: typeof updatedUser }) => void;
+    let listener!: (
+      _event: string,
+      session: { user: typeof updatedUser },
+    ) => void;
     getUser.mockResolvedValue({ data: { user: initialUser } });
     onAuthStateChange.mockImplementation((callback) => {
       listener = callback;

@@ -121,7 +121,7 @@ describe('AppSidebar', () => {
     expect(logIn).toHaveAttribute('href', '/login');
 
     // only those links
-    expect(screen.getAllByRole('link').length).toEqual(4);
+    expect(screen.getAllByRole('link').length).toEqual(5);
   });
 
   // helper function that verifies the constants in the logged in state

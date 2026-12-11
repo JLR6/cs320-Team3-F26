@@ -18,7 +18,9 @@ describe('CreateFamilyDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create Family' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Family name is required');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Family name is required',
+    );
     expect(createFamily).not.toHaveBeenCalled();
   });
 

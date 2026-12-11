@@ -29,7 +29,10 @@ describe('ForgotPasswordForm', () => {
     const user = userEvent.setup();
     render(<ForgotPasswordForm />);
 
-    await user.type(screen.getByPlaceholderText('Email address'), 'me@example.com');
+    await user.type(
+      screen.getByPlaceholderText('Email address'),
+      'me@example.com',
+    );
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     await waitFor(() =>
@@ -53,7 +56,10 @@ describe('ForgotPasswordForm', () => {
     const user = userEvent.setup();
     render(<ForgotPasswordForm />);
 
-    await user.type(screen.getByPlaceholderText('Email address'), 'me@example.com');
+    await user.type(
+      screen.getByPlaceholderText('Email address'),
+      'me@example.com',
+    );
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByText('No account found')).toBeInTheDocument();

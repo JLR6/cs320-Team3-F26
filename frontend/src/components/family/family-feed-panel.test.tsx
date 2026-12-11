@@ -24,7 +24,12 @@ describe('FamilyFeedPanel', () => {
   // displays each family with a route to its overview
   it('loads and links the current users families', async () => {
     vi.mocked(getFamilies).mockResolvedValue([
-      { id: 'family-1', name: 'Graph Grinders', created_at: null, updated_at: null },
+      {
+        id: 'family-1',
+        name: 'Graph Grinders',
+        created_at: null,
+        updated_at: null,
+      },
     ]);
     render(<FamilyFeedPanel signedIn />);
 
