@@ -175,19 +175,21 @@ export class UsersService {
 
     }
 
-    // getProfilePicture retrieves a signedURL of a profile picture from the Supabase storage bucket.
-    // It expects exactly one profile picture to exist for the user. 
+    // Resolve the stored path, including the shared default for new accounts.
     
     async getProfilePicture(accessToken: string, userId: string): Promise<string | null> {
         const client = this.supabaseService.forUser(accessToken);
         const bucket = client.storage.from('ProfilePictures');
 
-        const {data, error} = await bucket.list(`${userId}/`);
-        if (error) {this.fail(500, 'Unable to fetch profile picture', error.message);}
-        if (data && data.length !== 1) {this.fail(500, 'Multiple profile pictures found', 'Expected exactly one profile picture');}
-        if (!data || data.length === 0) {this.fail(404, 'No profile picture found', 'Expected exactly one profile picture');}
-
-        const path = `${userId}/${data[0].name}`;
+        const {data, error, status} = await client
+            .from('users')
+            .select('profile_picture')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (error) {this.fail(status, 'Unable to fetch profile picture', error.message);}
+        // Older auth accounts may not have an application profile yet. Avatars
+        // still use the shared default while signup/login repairs that record.
+        const path = data?.profile_picture || 'default.jpg';
         const { data: signedUrlData, error: signedUrlError } = await bucket.createSignedUrl(path, 3600);
 
         if (signedUrlError) {this.fail(500, 'Unable to create signed URL for profile picture', signedUrlError.message);}

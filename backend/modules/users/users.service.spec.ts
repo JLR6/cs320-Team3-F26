@@ -155,6 +155,43 @@ describe('UsersService', () => {
   // <---> Profile Picture tests <--->
   //
 
+  it.each(['default.jpg', null, ''])('uses the shared default for profile_picture=%s', async (path) => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ profile_picture: path }]))
+             .mockResolvedValueOnce(Response.json({ signedURL: '/object/sign/ProfilePictures/default.jpg?token=test' }));
+
+    await expect(service.getProfilePicture('test-token', '1')).resolves.toContain('default.jpg?token=test');
+    const [url] = fetchMock.mock.calls[1];
+    expect(String(url)).toContain('/storage/v1/object/sign/ProfilePictures/default.jpg');
+    expect(new URL(String(fetchMock.mock.calls[0][0])).searchParams.get('user_id')).toBe('eq.1');
+  });
+
+  it('signs the uploaded picture path stored on the user record', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ profile_picture: '1/photo.jpg' }]))
+             .mockResolvedValueOnce(Response.json({ signedURL: '/object/sign/ProfilePictures/1/photo.jpg?token=test' }));
+
+    await expect(service.getProfilePicture('test-token', '1')).resolves.toContain('1/photo.jpg?token=test');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/object/sign/ProfilePictures/1/photo.jpg');
+  });
+
+  it('does not hide a storage failure when signing the picture', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ profile_picture: 'default.jpg' }]))
+             .mockResolvedValueOnce(Response.json({ message: 'Storage unavailable' }, { status: 500 }));
+    await expect(service.getProfilePicture('test-token', '1')).rejects.toThrow(InternalServerErrorException);
+  });
+
+  it('returns the shared default for an older account with no user record', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([]))
+             .mockResolvedValueOnce(Response.json({ signedURL: '/object/sign/ProfilePictures/default.jpg?token=test' }));
+    await expect(service.getProfilePicture('test-token', '1')).resolves.toContain('default.jpg?token=test');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/object/sign/ProfilePictures/default.jpg');
+  });
+
+  it('does not treat a failed user lookup as a missing profile', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ message: 'Database unavailable' }, { status: 500 }));
+    await expect(service.getProfilePicture('test-token', '1')).rejects.toThrow(InternalServerErrorException);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('updates a user profile picture (jpeg)', async () => {
 
     // 4 Mocks required, Auth, initial fetch, upload, and URL update
