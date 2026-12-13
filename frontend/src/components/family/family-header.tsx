@@ -54,7 +54,6 @@ export function FamilyHeader({
         aria-label="Family"
         className="rounded-xl bg-card p-6 shadow-[0_0_8px_rgba(0,0,0,0.1)]"
       >
-        
         <div className="flex items-center gap-4">
           <div
             aria-hidden="true"
