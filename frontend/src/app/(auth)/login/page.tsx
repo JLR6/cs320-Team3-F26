@@ -25,6 +25,7 @@ export default async function LoginPage({
   const params = await searchParams;
   const next = getSafeNext(first(params.next) ?? null);
   const confirmFailed = first(params.error) === 'auth_callback_failed';
+  const profileSetupFailed = first(params.error) === 'profile_setup_failed';
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-muted">
@@ -39,6 +40,12 @@ export default async function LoginPage({
             >
               That confirmation link didn't work. If you already confirmed your
               email, just log in.
+            </p>
+          )}
+          {profileSetupFailed && (
+            <p role="alert" className="text-sm text-destructive">
+              Your email is confirmed, but profile setup failed. Sign in to try
+              again.
             </p>
           )}
 

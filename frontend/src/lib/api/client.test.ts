@@ -37,6 +37,14 @@ describe('apiFetch', () => {
     expect(init.headers.get('Authorization')).toBe('Bearer tok');
   });
 
+  it('uses an explicit auth token without reading a browser session', async () => {
+    await apiFetch('/users', { method: 'POST', body: '{}' }, 'callback-token');
+    expect(getSession).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls[0][1].headers.get('Authorization')).toBe(
+      'Bearer callback-token',
+    );
+  });
+
   // parse structured successful responses as json
   it('parses a JSON success response', async () => {
     fetchMock.mockResolvedValue(ok({ url: 'https://signed.example/pfp.jpg' }));
