@@ -62,6 +62,13 @@ describe('UsersService', () => {
     });
 
     expect(result).toEqual(user);
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(new URL(String(url)).searchParams.get('select')).toBe('*');
+    expect(new Headers(init?.headers).get('Prefer')).toContain('return=representation');
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      user_id: '1', username: 'testuser', email: 'test@gmail.com',
+      profile_picture: 'default.jpg',
+    });
   });
 
   it('throws an error when information is missing', async () => {

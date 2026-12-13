@@ -98,6 +98,7 @@ export class UsersService {
         const {data, error, status} = await client
             .from('users')
             .insert(createData)
+            .select('*')
             .single();
 
         if (error) {

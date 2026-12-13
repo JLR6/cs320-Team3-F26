@@ -5,6 +5,7 @@ const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('./client', () => ({ apiFetch }));
 
 import {
+  createUser,
   getUser,
   getUserByUsername,
   getProfilePictureUrl,
@@ -17,6 +18,20 @@ const user = { user_id: 'user1', username: 'arjya', profile_picture: null };
 
 describe('users api', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('creates a profile with the signup session token and profile fields only', async () => {
+    apiFetch.mockResolvedValue(user);
+    const profile = { username: 'arjya', email: 'arjya@example.com' };
+    await expect(createUser(profile, 'signup-token')).resolves.toEqual(user);
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/users',
+      {
+        method: 'POST',
+        body: JSON.stringify(profile),
+      },
+      'signup-token',
+    );
+  });
 
   // getuser fetches by id and returns the parsed user
   it('getUser fetches by id and returns the parsed user', async () => {
