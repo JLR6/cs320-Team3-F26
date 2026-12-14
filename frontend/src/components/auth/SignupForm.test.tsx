@@ -5,29 +5,34 @@ import { toast } from 'sonner';
 import { SignupForm } from './SignupForm';
 
 // create independent mock objects for each test
-const { signUp, replace, maybeSingleMock, fromMock } = vi.hoisted(() => {
-  const maybeSingleMock = vi.fn();
-  const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
-  const selectMock = vi.fn(() => ({ eq: eqMock }));
-  const fromMock = vi.fn(() => ({ select: selectMock }));
+const { signUp, signOut, ensureUser, replace, maybeSingleMock, fromMock } =
+  vi.hoisted(() => {
+    const maybeSingleMock = vi.fn();
+    const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+    const selectMock = vi.fn(() => ({ eq: eqMock }));
+    const fromMock = vi.fn(() => ({ select: selectMock }));
 
-  return {
-    signUp: vi.fn(),
-    replace: vi.fn(),
-    maybeSingleMock,
-    fromMock,
-  };
-});
+    return {
+      signUp: vi.fn(),
+      signOut: vi.fn(),
+      ensureUser: vi.fn(),
+      replace: vi.fn(),
+      maybeSingleMock,
+      fromMock,
+    };
+  });
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // mock the supabase client and its chainable query structure
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
-    auth: { signUp },
+    auth: { signUp, signOut },
     from: fromMock,
   }),
 }));
+
+vi.mock('@/lib/auth/ensure-user', () => ({ ensureUser }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, refresh: vi.fn() }),
@@ -50,6 +55,8 @@ async function submit(user: ReturnType<typeof userEvent.setup>) {
 describe('SignupForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    ensureUser.mockResolvedValue(undefined);
+    signOut.mockResolvedValue({ error: null });
     // start with an available email
     maybeSingleMock.mockResolvedValue({ data: null, error: null });
   });
@@ -126,6 +133,54 @@ describe('SignupForm', () => {
     await fillValid(user);
     await submit(user);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/feed'));
+    expect(ensureUser).toHaveBeenCalledWith(expect.anything(), {});
+    expect(ensureUser.mock.invocationCallOrder[0]).toBeLessThan(
+      replace.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('waits for the application user before showing success or redirecting', async () => {
+    signUp.mockResolvedValue({
+      data: { user: { identities: [{}] }, session: {} },
+      error: null,
+    });
+    let finish!: () => void;
+    ensureUser.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(<SignupForm />);
+    await fillValid(user);
+    await submit(user);
+
+    await waitFor(() => expect(ensureUser).toHaveBeenCalled());
+    expect(replace).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    finish();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/feed'));
+  });
+
+  it('signs out and offers a login retry when profile creation fails', async () => {
+    signUp.mockResolvedValue({
+      data: { user: { identities: [{}] }, session: {} },
+      error: null,
+    });
+    ensureUser.mockRejectedValue(new Error('API unavailable'));
+    const user = userEvent.setup();
+    render(<SignupForm />);
+    await fillValid(user);
+    await submit(user);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Your account was created, but profile setup failed. Please sign in to try again.',
+      ),
+    );
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(replace).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   // shows a weak password error under the password field
@@ -210,6 +265,8 @@ describe('SignupForm', () => {
         'Account created! Check your email to confirm your account.',
       ),
     );
+    expect(ensureUser).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   // stops when the email check fails

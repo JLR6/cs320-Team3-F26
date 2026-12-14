@@ -10,11 +10,12 @@ import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/hooks/use-user';
 import { getProfilePictureUrl } from '@/lib/api/users';
-import { apiFetch } from '@/lib/api/client';
+import { getFamilies } from '@/lib/api/families';
 
 import {
   House,
   UserRound,
+  UsersRound,
   ChevronDown,
   Plus,
   Settings,
@@ -113,6 +114,11 @@ function loggedInData(username: string): SidebarData {
         icon: UserRound,
         url: `/profile/${encodeURIComponent(username)}`,
       },
+      {
+        title: 'Following',
+        icon: UsersRound,
+        url: '/following',
+      },
     ],
     enabledActionsMain: [ActionTypeMain.CreatePost],
     navSubmenu: {
@@ -145,6 +151,11 @@ const loggedOutData: SidebarData = {
       title: 'Profile',
       icon: UserRound,
       url: '/profile', // your own profile; other people's are /profile/<username>
+    },
+    {
+      title: 'Following',
+      icon: UsersRound,
+      url: '/following',
     },
   ],
   enabledActionsMain: [ActionTypeMain.SignUp, ActionTypeMain.LogIn],

@@ -1,5 +1,6 @@
 import { apiFetch } from './client';
 
+/** GET /families and POST/PATCH responses. Weekly goals belong to challenges. */
 export interface Family {
   id: string;
   name: string;
