@@ -2,17 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ApiError } from '@/lib/api/client';
 import { getUser, getUserByUsername } from '@/lib/api/users';
-import { getUserPosts } from '@/lib/api/profile-posts';
 import { postCountLabel } from '@/lib/profile';
 import { useCurrentUserId } from '@/hooks/use-current-user-id';
 import { useFollowing } from '@/hooks/use-following';
+import { useUserPosts } from '@/hooks/use-posts';
+import { PostList } from '@/components/posts/PostList';
 import { FollowingList } from './FollowingList';
 import { ProfileCard, type ProfileAction } from './ProfileCard';
-import { ProfilePosts } from './ProfilePosts';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 
 // A centred status line used before the profile has loaded
@@ -49,15 +49,7 @@ export function ProfileView({ username }: { username?: string }) {
   const user = profile.data;
   const isMe = Boolean(user && user.user_id === meId);
 
-  // Their posts, one page at a time
-  const posts = useInfiniteQuery({
-    queryKey: ['profile-posts', user?.user_id],
-    queryFn: ({ pageParam }) =>
-      getUserPosts(user?.user_id as string, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
-    enabled: Boolean(user),
-  });
+  const posts = useUserPosts(user?.user_id);
   const allPosts = posts.data?.pages.flatMap((page) => page.posts) ?? [];
 
   // Whether you already follow this person (shares the Following tab's cached list)
@@ -109,12 +101,16 @@ export function ProfileView({ username }: { username?: string }) {
           {activeTab === 'following' ? (
             <FollowingList meId={meId as string} />
           ) : (
-            <ProfilePosts
+            <PostList
               posts={allPosts}
-              status={posts.status}
-              hasMore={posts.hasNextPage}
-              loadingMore={posts.isFetchingNextPage}
-              onLoadMore={() => void posts.fetchNextPage()}
+              isPending={posts.isPending}
+              isError={posts.isError}
+              error={posts.error}
+              hasNextPage={posts.hasNextPage}
+              isFetchingNextPage={posts.isFetchingNextPage}
+              onLoadMore={() => posts.fetchNextPage({ throwOnError: true })}
+              emptyMessage="This account has no posts"
+              userId={meId}
             />
           )}
         </div>

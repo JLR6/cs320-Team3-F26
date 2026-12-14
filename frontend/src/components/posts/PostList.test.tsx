@@ -43,34 +43,47 @@ vi.mock('./PostCard', () => ({
 vi.mock('./PostFormDialog', () => ({
   PostFormDialog: ({
     open,
+    onOpenChange,
     onSubmit,
   }: {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
     onSubmit: (input: PostInput) => Promise<void>;
   }) =>
     open ? (
-      <button
-        onClick={() =>
-          void onSubmit({
-            problemNumber: 1,
-            description: 'Edited post',
-            solutionUrl: '',
-            timeComplexity: 'O(n)',
-          })
-        }
-      >
-        save edit
-      </button>
+      <>
+        <button
+          onClick={() =>
+            void onSubmit({
+              problemNumber: 1,
+              description: 'Edited post',
+              solutionUrl: '',
+              timeComplexity: 'O(n)',
+            })
+          }
+        >
+          save edit
+        </button>
+        <button onClick={() => onOpenChange(false)}>close edit</button>
+      </>
     ) : null,
 }));
 vi.mock('./DeletePostDialog', () => ({
   DeletePostDialog: ({
     open,
+    onOpenChange,
     onConfirm,
   }: {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
-  }) => (open ? <button onClick={onConfirm}>confirm delete</button> : null),
+  }) =>
+    open ? (
+      <>
+        <button onClick={onConfirm}>confirm delete</button>
+        <button onClick={() => onOpenChange(false)}>close delete</button>
+      </>
+    ) : null,
 }));
 
 const renderList = (overrides: Partial<Parameters<typeof PostList>[0]> = {}) =>
@@ -201,5 +214,19 @@ describe('PostList', () => {
     await user.click(screen.getByRole('button', { name: 'delete p1' }));
     await user.click(screen.getByRole('button', { name: 'confirm delete' }));
     expect(toastError).toHaveBeenCalledWith("Couldn't delete the post");
+  });
+
+  // clears selection when either shared post dialog is dismissed
+  it('closes selected post dialogs', async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(screen.getByRole('button', { name: 'edit p1' }));
+    await user.click(screen.getByRole('button', { name: 'close edit' }));
+    expect(screen.queryByRole('button', { name: 'save edit' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'delete p1' }));
+    await user.click(screen.getByRole('button', { name: 'close delete' }));
+    expect(screen.queryByRole('button', { name: 'confirm delete' })).toBeNull();
   });
 });

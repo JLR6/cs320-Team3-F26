@@ -13,6 +13,7 @@ import {
   usePost,
   usePostActions,
   usePostLike,
+  useUserPosts,
 } from './use-posts';
 
 vi.mock('@/lib/posts/posts-api', async (importOriginal) => {
@@ -68,6 +69,27 @@ describe('post hooks', () => {
     expect(api.getPosts).toHaveBeenLastCalledWith('main', { cursor: 'next' });
     // both pages should remain in the query result
     await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+  });
+
+  // profiles use the same paginated feed hook and wait for a resolved user id
+  it("loads a user's posts only after an id is available", async () => {
+    vi.mocked(api.getPosts).mockResolvedValue({
+      posts: [makePost()],
+      nextCursor: null,
+      hasMore: false,
+    });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useUserPosts('user2'), { wrapper });
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+    expect(api.getPosts).toHaveBeenCalledWith(
+      { authorId: 'user2' },
+      { cursor: null },
+    );
+
+    vi.mocked(api.getPosts).mockClear();
+    renderHook(() => useUserPosts(), { wrapper });
+    expect(api.getPosts).not.toHaveBeenCalled();
   });
 
   // load a post and make sure each successful mutation refreshes its cache

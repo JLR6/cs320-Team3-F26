@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { ApiError } from '@/lib/api/client';
+import type { Post } from '@/types/post';
 import { renderWithQuery } from '../../../test/render-with-query';
 import { ProfileView } from './ProfileView';
 
@@ -10,7 +11,8 @@ const {
   authGetUser,
   getUser,
   getUserByUsername,
-  getUserPosts,
+  getProfilePictureUrl,
+  getPosts,
   getFollowing,
   followUser,
   unfollowUser,
@@ -19,7 +21,8 @@ const {
   authGetUser: vi.fn(),
   getUser: vi.fn(),
   getUserByUsername: vi.fn(),
-  getUserPosts: vi.fn(),
+  getProfilePictureUrl: vi.fn(),
+  getPosts: vi.fn(),
   getFollowing: vi.fn(),
   followUser: vi.fn(),
   unfollowUser: vi.fn(),
@@ -28,8 +31,15 @@ const {
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({ auth: { getUser: authGetUser } }),
 }));
-vi.mock('@/lib/api/users', () => ({ getUser, getUserByUsername }));
-vi.mock('@/lib/api/profile-posts', () => ({ getUserPosts }));
+vi.mock('@/lib/api/users', () => ({
+  getUser,
+  getUserByUsername,
+  getProfilePictureUrl,
+}));
+vi.mock('@/lib/posts/posts-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/posts/posts-api')>()),
+  getPosts,
+}));
 vi.mock('@/lib/api/follows', () => ({
   getFollowing,
   followUser,
@@ -49,17 +59,22 @@ const page = (posts: object[], nextCursor: string | null = null) => ({
   nextCursor,
   hasMore: nextCursor !== null,
 });
-const post = (id: string) => ({
+const post = (id: string): Post => ({
   id,
   author: { id: 'u2', username: 'Elizabeth S.' },
-  problemNumber: 42,
-  problemName: `Problem ${id}`,
-  difficulty: 'Hard',
+  problem: {
+    number: 42,
+    title: `Problem ${id}`,
+    difficulty: 'Hard',
+    tags: [],
+  },
   description: 'Solved it',
-  tags: [],
+  solution: '',
+  timeComplexity: '',
   likeCount: 0,
+  likedByMe: false,
   comments: [],
-  createdAt: null,
+  createdAt: '',
 });
 
 const loggedInAs = (id: string | null) =>
@@ -71,7 +86,8 @@ describe('ProfileView', () => {
     loggedInAs('u1');
     getUser.mockResolvedValue(MEGANA);
     getUserByUsername.mockResolvedValue(ELIZABETH);
-    getUserPosts.mockResolvedValue(page([]));
+    getProfilePictureUrl.mockResolvedValue(null);
+    getPosts.mockResolvedValue(page([]));
     getFollowing.mockResolvedValue([]);
     followUser.mockResolvedValue(undefined);
     unfollowUser.mockResolvedValue(undefined);
@@ -134,7 +150,7 @@ describe('ProfileView', () => {
   it('follows someone from their profile', async () => {
     // after following, the reloaded list includes them
     getFollowing.mockResolvedValueOnce([]).mockResolvedValue([ELIZABETH]);
-    getUserPosts.mockResolvedValue(page([post('p1')]));
+    getPosts.mockResolvedValue(page([post('p1')]));
     renderWithQuery(<ProfileView username="Elizabeth S." />);
 
     expect(await screen.findByText('1 Post')).toBeInTheDocument();
@@ -213,7 +229,7 @@ describe('ProfileView', () => {
 
   // more than one page: "+" on the count, then Load more fetches the next page
   it('loads more posts with the next cursor', async () => {
-    getUserPosts
+    getPosts
       .mockResolvedValueOnce(page([post('p1')], 'c1'))
       .mockResolvedValueOnce(page([post('p2')]));
     renderWithQuery(<ProfileView username="Elizabeth S." />);
@@ -222,9 +238,12 @@ describe('ProfileView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(await screen.findByText('2 Posts')).toBeInTheDocument();
-    expect(getUserPosts).toHaveBeenLastCalledWith('u2', 'c1');
+    expect(getPosts).toHaveBeenLastCalledWith(
+      { authorId: 'u2' },
+      { cursor: 'c1' },
+    );
     expect(
-      screen.getByRole('link', { name: '42. Problem p2' }),
+      screen.getByRole('link', { name: /42\. Problem p2/ }),
     ).toBeInTheDocument();
   });
 
