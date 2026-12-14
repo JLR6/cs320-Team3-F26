@@ -128,9 +128,10 @@ export function FamilyContent({ familyId }: { familyId: string }) {
     (challenge) => challenge.id === selectedChallengeId,
   );
   const chatUsername =
-    typeof user?.user_metadata?.username === 'string'
+    overview?.members.find((member) => member.user_id === user?.id)?.username ??
+    (typeof user?.user_metadata?.username === 'string'
       ? user.user_metadata.username
-      : (user?.email?.split('@')[0] ?? 'Family member');
+      : (user?.email?.split('@')[0] ?? 'Family member'));
   const memberNames = useMemo(() => {
     const names = Object.fromEntries(
       (overview?.members ?? []).map((member) => [

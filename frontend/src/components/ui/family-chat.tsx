@@ -7,6 +7,11 @@ import { ChatMessage } from '@/hooks/use-realtime-chat';
 
 const supabase = createClient();
 
+function normalizeStoredTimestamp(timestamp: string): string {
+  const value = timestamp.trim().replace(' ', 'T');
+  return /(?:z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`;
+}
+
 export const FamilyChat = ({
   familyId,
   userId,
@@ -45,7 +50,7 @@ export const FamilyChat = ({
               name: memberNames[message.user_id] ?? 'Family member',
             },
             content: message.message_string,
-            createdAt: message.created_at,
+            createdAt: normalizeStoredTimestamp(message.created_at),
           })) ?? [];
         storedMessageIds.current = new Set(
           messages.map((message) => message.id),
@@ -101,6 +106,7 @@ export const FamilyChat = ({
         roomName={`family-${familyId}`}
         username={username}
         userId={userId}
+        memberNames={memberNames}
         onMessage={handleNewMessages}
         messages={initialMessages}
       />

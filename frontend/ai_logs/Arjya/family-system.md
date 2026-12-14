@@ -34,3 +34,6 @@ Tokens Used & Dollar Equivalent (if using a free tier, specify how much of your 
 - Hid invitation controls in the real family flow because the existing backend does not expose an invitation endpoint, so the frontend does not pretend invitations were sent.
 - Routed every family request through the shared authenticated API client. It prefixes `NEXT_PUBLIC_API_URL` when configured, URL-encodes identifiers, and supplies the active Supabase access token, so the same flow works against the deployed backend.
 - Moved the presentation-only chat message renderer to `components/chat/presentation/`, using the existing presentation exclusion convention without changing `vitest.config.ts`.
+- Made the loaded family roster the shared source for leaderboard and chat display names. The signed-in person uses that roster name when available, and realtime chat messages replace stale broadcast names with the current roster name.
+- Normalized timezone-free chat timestamps from the family message table as UTC before sorting and rendering them, preventing the browser from shifting a UTC message by the viewer's local offset.
+- Kept family member management within the existing frontend API surface: role-aware removal remains available, while adding another account stays hidden until a supported API endpoint is available.
