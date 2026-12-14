@@ -53,13 +53,16 @@ export function SearchBar({ onFiltersChange }: SearchBarProps) {
   // NEW: load every tag once when the search bar first appears
   useEffect(() => {
     let cancelled = false; // ignore a result that arrives after the bar is gone
-    getTags()
-      .then((names) => {
+    const showTagLoadFailure = () => {
+      if (!cancelled) setTagsFailed(true);
+    };
+    try {
+      void getTags().then((names) => {
         if (!cancelled) setAvailableTags(names.map((name) => `#${name}`));
-      })
-      .catch(() => {
-        if (!cancelled) setTagsFailed(true);
-      });
+      }, showTagLoadFailure);
+    } catch {
+      showTagLoadFailure();
+    }
     return () => {
       cancelled = true;
     };

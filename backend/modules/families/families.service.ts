@@ -56,6 +56,18 @@ export interface FamilyAdminRecord {
   created_at: string | null;
 }
 
+/** A family membership with the profile fields safe to show to other family members. */
+export interface FamilyMemberRecord {
+  user_id: string;
+  username: string;
+  profile_picture: string | null;
+  completed_easy: number;
+  completed_medium: number;
+  completed_hard: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 /** Shape of a Supabase/PostgREST error we care about. */
 interface DbError {
   code?: string;
@@ -231,6 +243,41 @@ export class FamiliesService {
       p_user_id: userId,
     });
     if (error) this.failFunction(error, status, 'Unable to remove family member');
+  }
+
+  /** Lists an authenticated member's family roster with public profile information. */
+  async findMembers(accessToken: string, familyId: string): Promise<FamilyMemberRecord[]> {
+    const client = await this.getUserClient(accessToken);
+    await this.findVisibleFamily(client, familyId);
+
+    const { data: memberships, error, status } = await client
+      .from('user_families')
+      .select('user_id, completed_easy, completed_medium, completed_hard, created_at, updated_at')
+      .eq('family_id', familyId)
+      .order('created_at', { ascending: true });
+
+    if (error) this.fail(status, 'Unable to fetch family members');
+    const rows = memberships ?? [];
+    if (!rows.length) return [];
+
+    const { data: profiles, error: profileError, status: profileStatus } = await client
+      .from('users')
+      .select('user_id, username, profile_picture')
+      .in('user_id', rows.map((member) => member.user_id));
+
+    if (profileError) this.fail(profileStatus, 'Unable to fetch family member profiles');
+    const profileById = new Map(
+      (profiles ?? []).map((profile) => [profile.user_id, profile]),
+    );
+
+    return rows.map((member) => {
+      const profile = profileById.get(member.user_id);
+      return {
+        ...member,
+        username: profile?.username ?? member.user_id,
+        profile_picture: profile?.profile_picture ?? null,
+      } as FamilyMemberRecord;
+    });
   }
 
   // ---------------------------------------------------------------- helpers

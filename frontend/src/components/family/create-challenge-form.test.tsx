@@ -103,6 +103,44 @@ describe('CreateChallengeForm', () => {
     expect(createChallenge).not.toHaveBeenCalled();
   });
 
+  // rejects assigned problem numbers outside the allowed positive range
+  it('rejects nonpositive assigned problem numbers', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByPlaceholderText('1, 15, 200'), '0');
+    await user.click(screen.getByRole('button', { name: 'Create Challenge' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'positive problem numbers',
+    );
+    expect(createChallenge).not.toHaveBeenCalled();
+  });
+
+  // rejects schedules longer than the supported seven day window
+  it('rejects a challenge date range longer than seven days', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.clear(screen.getByLabelText('Start Date'));
+    await user.type(screen.getByLabelText('Start Date'), '2026-12-01');
+    await user.clear(screen.getByLabelText('End Date'));
+    await user.type(screen.getByLabelText('End Date'), '2026-12-10');
+    await user.click(screen.getByRole('button', { name: 'Create Challenge' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('between 1 and 7 days');
+  });
+
+  // explains authorization failures returned by challenge management
+  it('explains forbidden challenge creation', async () => {
+    const user = userEvent.setup();
+    createChallenge.mockRejectedValue(new ApiError(403, 'forbidden'));
+    renderForm();
+    await user.click(screen.getByRole('button', { name: 'Create Challenge' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only family owners and admins',
+    );
+  });
+
   // check that submitting the form calls the API
   it('creates a challenge with valid inputs', async () => {
     const user = userEvent.setup();
@@ -177,6 +215,7 @@ describe('CreateChallengeForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
+  // returns to challenge management when the user cancels the form
   it('lets the user cancel', async () => {
     const user = userEvent.setup();
     renderForm();

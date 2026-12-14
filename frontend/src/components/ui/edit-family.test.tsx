@@ -228,14 +228,19 @@ describe('EditFamily', () => {
   });
 
   it('reports unexpected save failures', async () => {
-    const { user } = setup({
+    const { user, props } = setup({
       onUpdateFamily: vi.fn().mockRejectedValue('unavailable'),
     });
     await user.clear(screen.getByLabelText('Family Name'));
     await user.type(screen.getByLabelText('Family Name'), 'New name{Enter}');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Unable to save changes. Please try again.',
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Unable to save changes. Please try again.',
+      ),
     );
+    expect(props.onUpdateFamily).toHaveBeenCalledWith('family', {
+      name: 'New name',
+    });
   });
 
   it('accepts pasted recipient lists and preserves invalid paste for correction', async () => {

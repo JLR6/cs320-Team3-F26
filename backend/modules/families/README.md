@@ -34,6 +34,7 @@ All routes require `Authorization: Bearer <Supabase access token>`; families are
 | GET | `/families/:familyId/owner` | members | The owner row (200) |
 | PUT | `/families/:familyId/owner` | owner | Transfers ownership to another member; returns the new owner row (200) |
 | GET | `/families/:familyId/admins` | members | List of admins, oldest first (200) |
+| GET | `/families/:familyId/members` | members | Member roster with public profile fields (200) |
 | POST | `/families/:familyId/admins` | owner | Makes a member an admin (201) |
 | DELETE | `/families/:familyId/admins/:userId` | owner | Makes an admin a regular member again (204) |
 | DELETE | `/families/:familyId/members/:userId` | owner, admins | Removes someone from the family (204) |

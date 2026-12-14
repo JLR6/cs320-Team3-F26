@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateChallengeForm } from '@/components/family/create-challenge-form';
@@ -114,6 +115,12 @@ export function ChallengesContent({ familyId }: { familyId: string }) {
     >
       <div className="flex items-center justify-between gap-4">
         <div>
+          <Link
+            href={`/family/${familyId}`}
+            className="text-sm text-muted-foreground hover:underline"
+          >
+            ← Back to family
+          </Link>
           <h1 className="text-2xl font-bold">Family Challenges</h1>
           <p className="text-muted-foreground">
             Weekly coding goals for your family.
