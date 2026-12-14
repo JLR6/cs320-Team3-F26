@@ -14,13 +14,6 @@ export function UserAvatar({
   className?: string;
 }) {
   const profilePicture = useProfilePicture(userId);
-  console.log('PFP render', {
-    userId,
-    status: profilePicture.status,
-    fetchStatus: profilePicture.fetchStatus,
-    url: profilePicture.data,
-    error: profilePicture.error,
-  });
   const initials = name
     .split(' ')
     .map((w) => w[0])

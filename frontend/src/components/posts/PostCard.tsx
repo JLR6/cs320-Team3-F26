@@ -40,7 +40,7 @@ export function PostCard({
         userId={post.author.id}
         className="size-9"
       />
-      <div className="relative min-w-0 flex-1 rounded-xl bg-card p-4">
+      <div className="relative min-w-0 flex-1 rounded-lg bg-card p-4 shadow-sm ring-1 ring-foreground/5">
         {/* Speech-bubble tail: flat top, tip points left, slopes down into the card */}
         <span
           aria-hidden

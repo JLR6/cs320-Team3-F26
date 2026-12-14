@@ -34,7 +34,7 @@ export function ProfileCard({
   return (
     <section
       aria-label="Profile"
-      className="rounded-lg bg-card p-6 shadow-[0_0_8px_rgba(0,0,0,0.1)]"
+      className="rounded-md bg-card p-6 shadow-[0_0_8px_rgba(0,0,0,0.1)]"
     >
       <div className="flex gap-4">
         <ProfileAvatar

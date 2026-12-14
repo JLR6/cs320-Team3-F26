@@ -6,14 +6,12 @@ import { toast } from 'sonner';
 import { SearchBar } from '@/components/searchBar';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useFeed, usePostActions, usePostLike } from '@/hooks/use-posts';
+import { useFeed, usePostActions } from '@/hooks/use-posts';
 import { useCurrentUser } from '@/lib/client-utils';
-import { errorMessage } from '@/lib/utils';
-import type { FeedType, Post, PostInput } from '@/types/post';
-import { DeletePostDialog } from '../DeletePostDialog';
-import { PostCard } from '../PostCard';
+import type { FeedType, PostInput } from '@/types/post';
 import { PostFormDialog } from '../PostFormDialog';
 import { FamilyFeedPanel } from '@/components/family/family-feed-panel';
+import { PostList } from '../PostList';
 
 type PostFilters = {
   tags: string[];
@@ -33,42 +31,14 @@ export function PostFeed() {
     q: '',
   });
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<Post | null>(null);
-  const [deleting, setDeleting] = useState<Post | null>(null);
 
   const query = useFeed(feed, filters);
   const posts = query.data?.pages.flatMap((page) => page.posts);
-  const { create, update, remove } = usePostActions();
-  const like = usePostLike();
-
-  function loadMore() {
-    query
-      .fetchNextPage({ throwOnError: true })
-      .catch((e) => toast.error(errorMessage(e, "Couldn't load more posts")));
-  }
+  const { create } = usePostActions();
 
   async function handleCreate(input: PostInput) {
     await create.mutateAsync(input);
     toast.success('Posted!');
-  }
-
-  async function handleEdit(input: PostInput) {
-    await update.mutateAsync({ id: editing!.id, input });
-    toast.success('Post updated');
-  }
-
-  function handleDelete() {
-    remove.mutate(deleting!.id, {
-      onSuccess: () => toast.success('Post deleted'),
-      onError: (e) => toast.error(errorMessage(e, "Couldn't delete the post")),
-    });
-    setDeleting(null);
-  }
-
-  function handleLike(post: Post) {
-    like.mutate(post, {
-      onError: (e) => toast.error(errorMessage(e, "Couldn't update the like")),
-    });
   }
 
   return (
@@ -101,68 +71,26 @@ export function PostFeed() {
           </div>
         </div>
 
-        {query.isPending && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            Loading...
-          </p>
-        )}
-        {query.isError && (
-          <p className="py-10 text-center text-sm text-destructive">
-            {errorMessage(query.error, "Couldn't load posts")}
-          </p>
-        )}
-        {posts?.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {feed === 'following'
+        <PostList
+          posts={posts}
+          isPending={query.isPending}
+          isError={query.isError}
+          error={query.error}
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          onLoadMore={() => query.fetchNextPage({ throwOnError: true })}
+          emptyMessage={
+            feed === 'following'
               ? 'Go follow people to see their posts here.'
-              : 'No posts yet.'}
-          </p>
-        )}
-        {posts?.map((post) => (
-          <PostCard
-            key={post.id}
-            post={post}
-            isOwner={post.author.id === user?.id}
-            canInteract={!!user}
-            isLiking={like.isPending}
-            onLike={() => handleLike(post)}
-            onEdit={() => setEditing(post)}
-            onDelete={() => setDeleting(post)}
-          />
-        ))}
-        {posts &&
-          posts.length > 0 &&
-          (query.hasNextPage ? (
-            <div className="flex justify-center py-4">
-              <Button
-                variant="secondary"
-                onClick={loadMore}
-                disabled={query.isFetchingNextPage}
-              >
-                {query.isFetchingNextPage ? 'Loading...' : 'Load more'}
-              </Button>
-            </div>
-          ) : (
-            <p className="py-6 text-center text-xs text-muted-foreground">
-              You&apos;ve reached the end of your feed
-            </p>
-          ))}
+              : 'No posts yet.'
+          }
+          userId={user?.id}
+        />
 
         <PostFormDialog
           open={creating}
           onOpenChange={setCreating}
           onSubmit={handleCreate}
-        />
-        <PostFormDialog
-          open={!!editing}
-          onOpenChange={(open) => !open && setEditing(null)}
-          post={editing ?? undefined}
-          onSubmit={handleEdit}
-        />
-        <DeletePostDialog
-          open={!!deleting}
-          onOpenChange={(open) => !open && setDeleting(null)}
-          onConfirm={handleDelete}
         />
       </div>
       <aside className="hidden w-67.25 shrink-0 md:block">
