@@ -13,6 +13,7 @@ import type { FeedType, Post, PostInput } from '@/types/post';
 import { DeletePostDialog } from '../DeletePostDialog';
 import { PostCard } from '../PostCard';
 import { PostFormDialog } from '../PostFormDialog';
+import { FamilyFeedPanel } from '@/components/family/family-feed-panel';
 
 type PostFilters = {
   tags: string[];
@@ -165,7 +166,10 @@ export function PostFeed() {
         />
       </div>
       <aside className="hidden w-67.25 shrink-0 md:block">
-        <SearchBar onFiltersChange={setFilters} />
+        <div className="space-y-4">
+          <FamilyFeedPanel signedIn={!!user} />
+          <SearchBar onFiltersChange={setFilters} />
+        </div>
       </aside>
     </div>
   );

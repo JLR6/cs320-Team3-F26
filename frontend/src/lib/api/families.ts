@@ -8,104 +8,73 @@ export interface Family {
   updated_at: string | null;
 }
 
-export interface FamilyOwner {
-  family_id: string;
-  user_id: string;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-export interface FamilyAdmin {
-  family_id: string;
-  user_id: string;
-  created_at: string | null;
-}
-
-/** The only editable family field; targets, rewards and punishments moved to challenges. */
 export interface FamilyInput {
   name: string;
 }
 
-export function getFamilies() {
-  return apiFetch<Family[]>('/families');
+export interface FamilyRole {
+  family_id: string;
+  user_id: string;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
-export function getFamily(familyId: string) {
-  return apiFetch<Family>(`/families/${encodeURIComponent(familyId)}`);
+export interface FamilyMember {
+  user_id: string;
+  username: string;
+  profile_picture: string | null;
+  completed_easy: number;
+  completed_medium: number;
+  completed_hard: number;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
-export function createFamily({ name }: FamilyInput) {
-  return apiFetch<Family>('/families', {
+/** A display-safe family member returned by GET /families/:familyId/members. */
+export const getFamilies = () => apiFetch<Family[]>('/families');
+export const getFamily = (familyId: string) =>
+  apiFetch<Family>(`/families/${encodeURIComponent(familyId)}`);
+export const createFamily = ({ name }: FamilyInput) =>
+  apiFetch<Family>('/families', {
     method: 'POST',
-    body: JSON.stringify({ name: name.trim() }),
+    body: JSON.stringify({ name }),
   });
-}
-
-export function updateFamily(familyId: string, { name }: FamilyInput) {
-  return apiFetch<Family>(`/families/${encodeURIComponent(familyId)}`, {
+export const updateFamily = (familyId: string, name: string) =>
+  apiFetch<Family>(`/families/${encodeURIComponent(familyId)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ name: name.trim() }),
+    body: JSON.stringify({ name }),
   });
-}
-
-export function deleteFamily(familyId: string) {
-  return apiFetch<void>(`/families/${encodeURIComponent(familyId)}`, {
+export const deleteFamily = (familyId: string) =>
+  apiFetch<void>(`/families/${encodeURIComponent(familyId)}`, {
     method: 'DELETE',
   });
-}
-
-export function getFamilyOwner(familyId: string) {
-  return apiFetch<FamilyOwner>(
-    `/families/${encodeURIComponent(familyId)}/owner`,
-  );
-}
-
-export function transferFamilyOwnership(
-  familyId: string,
-  { user_id }: { user_id: string },
-) {
-  return apiFetch<FamilyOwner>(
-    `/families/${encodeURIComponent(familyId)}/owner`,
-    {
-      method: 'PUT',
-      body: JSON.stringify({ user_id }),
-    },
-  );
-}
-
-export function getFamilyAdmins(familyId: string) {
-  return apiFetch<FamilyAdmin[]>(
-    `/families/${encodeURIComponent(familyId)}/admins`,
-  );
-}
-
-export function addFamilyAdmin(
-  familyId: string,
-  { user_id }: { user_id: string },
-) {
-  return apiFetch<FamilyAdmin>(
-    `/families/${encodeURIComponent(familyId)}/admins`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ user_id }),
-    },
-  );
-}
-
-export function removeFamilyAdmin(familyId: string, userId: string) {
-  return apiFetch<void>(
+export const getFamilyOwner = (familyId: string) =>
+  apiFetch<FamilyRole>(`/families/${encodeURIComponent(familyId)}/owner`);
+export const transferFamilyOwnership = (familyId: string, userId: string) =>
+  apiFetch<FamilyRole>(`/families/${encodeURIComponent(familyId)}/owner`, {
+    method: 'PUT',
+    body: JSON.stringify({ user_id: userId }),
+  });
+export const getFamilyAdmins = (familyId: string) =>
+  apiFetch<FamilyRole[]>(`/families/${encodeURIComponent(familyId)}/admins`);
+export const getFamilyMembers = (familyId: string) =>
+  apiFetch<FamilyMember[]>(`/families/${encodeURIComponent(familyId)}/members`);
+export const addFamilyAdmin = (familyId: string, userId: string) =>
+  apiFetch<FamilyRole>(`/families/${encodeURIComponent(familyId)}/admins`, {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId }),
+  });
+export const removeFamilyAdmin = (familyId: string, userId: string) =>
+  apiFetch<void>(
     `/families/${encodeURIComponent(familyId)}/admins/${encodeURIComponent(userId)}`,
-    {
-      method: 'DELETE',
-    },
+    { method: 'DELETE' },
   );
-}
-
-export function removeFamilyMember(familyId: string, userId: string) {
-  return apiFetch<void>(
+export const removeFamilyMember = (familyId: string, userId: string) =>
+  apiFetch<void>(
     `/families/${encodeURIComponent(familyId)}/members/${encodeURIComponent(userId)}`,
-    {
-      method: 'DELETE',
-    },
+    { method: 'DELETE' },
   );
-}
+export const leaveFamily = (familyId: string) =>
+  apiFetch<void>(`/user-families/${encodeURIComponent(familyId)}`, {
+    method: 'DELETE',
+  });

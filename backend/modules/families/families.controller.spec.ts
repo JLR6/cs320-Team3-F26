@@ -34,7 +34,7 @@ describe('Families HTTP endpoints', () => {
     create: vi.fn(), findAll: vi.fn(), findOne: vi.fn(), update: vi.fn(), remove: vi.fn(),
     findOwner: vi.fn(), transferOwnership: vi.fn(),
     findAdmins: vi.fn(), addAdmin: vi.fn(), removeAdmin: vi.fn(),
-    removeMember: vi.fn(),
+    findMembers: vi.fn(), removeMember: vi.fn(),
   };
 
   beforeAll(async () => {
@@ -67,6 +67,7 @@ describe('Families HTTP endpoints', () => {
       ['PUT', `/families/${FAMILY_ID}/owner`],
       ['GET', `/families/${FAMILY_ID}/admins`],
       ['POST', `/families/${FAMILY_ID}/admins`],
+      ['GET', `/families/${FAMILY_ID}/members`],
       ['DELETE', `/families/${FAMILY_ID}/admins/${USER_ID}`],
       ['DELETE', `/families/${FAMILY_ID}/members/${USER_ID}`],
     ] as const)('%s %s returns 401 without a Bearer token', async (method, path) => {
@@ -101,6 +102,7 @@ describe('Families HTTP endpoints', () => {
       ['PUT', '/families/abc/owner'],
       ['GET', '/families/abc/admins'],
       ['POST', '/families/abc/admins'],
+      ['GET', '/families/abc/members'],
       ['DELETE', `/families/${FAMILY_ID}/admins/abc`],
       ['DELETE', `/families/${FAMILY_ID}/members/abc`],
     ] as const)('%s %s returns 400 for a non-UUID id', async (method, path) => {
@@ -249,6 +251,14 @@ describe('Families HTTP endpoints', () => {
   });
 
   describe('members', () => {
+    // authenticated members can request their family roster
+    it('GET /families/:familyId/members returns the roster', async () => {
+      const members = [{ user_id: USER_ID, username: 'member' }];
+      service.findMembers.mockResolvedValue(members);
+      await http().get(`/families/${FAMILY_ID}/members`).set('Authorization', AUTH).expect(200, members);
+      expect(service.findMembers).toHaveBeenCalledWith(TOKEN, FAMILY_ID);
+    });
+
     it('DELETE /families/:familyId/members/:userId returns 204', async () => {
       service.removeMember.mockResolvedValue(undefined);
       await http().delete(`/families/${FAMILY_ID}/members/${USER_ID}`).set('Authorization', AUTH).expect(204);

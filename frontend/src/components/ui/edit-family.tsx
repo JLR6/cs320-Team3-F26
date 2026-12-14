@@ -41,6 +41,10 @@ export interface EditFamilyProps {
   onDemoteAdmin?: (familyId: string, userId: string) => Promise<void>;
   /** DELETE /families/:familyId/members/:userId */
   onRemoveMember?: (familyId: string, userId: string) => Promise<void>;
+  /** PUT /families/:familyId/owner (owner only). */
+  onTransferOwnership?: (familyId: string, userId: string) => Promise<void>;
+  /** Hides invitation controls when the current flow has no invitation endpoint. */
+  showInvites?: boolean;
   /** Optional integration: invitations are not part of the families endpoints. */
   onInvite?: (familyId: string, emails: string[]) => Promise<void>;
 }
@@ -76,10 +80,13 @@ function EditFamilyBody({
   onPromoteAdmin,
   onDemoteAdmin,
   onRemoveMember,
+  onTransferOwnership,
+  showInvites = true,
   onInvite,
 }: EditFamilyProps) {
   const id = React.useId();
   const [name, setName] = React.useState(data.family.name);
+  const nameRef = React.useRef(data.family.name);
   const [emails, setEmails] = React.useState('');
   const [recipients, setRecipients] = React.useState<string[]>([]);
   const [emailError, setEmailError] = React.useState('');
@@ -148,13 +155,14 @@ function EditFamilyBody({
   }
 
   function saveName() {
-    if (!canManage || !onUpdateFamily || name.trim() === data.family.name)
+    const trimmedName = nameRef.current.trim();
+    if (!canManage || !onUpdateFamily || trimmedName === data.family.name)
       return;
-    if (!name.trim()) {
+    if (!trimmedName) {
       setError('Family name is required.');
       return;
     }
-    void run(() => onUpdateFamily(familyId, { name: name.trim() }));
+    void run(() => onUpdateFamily(familyId, { name: trimmedName }));
   }
 
   function row(member: EditFamilyData['members'][number]) {
@@ -229,6 +237,20 @@ function EditFamilyBody({
                     {admin ? 'Demote to Member' : 'Promote to Admin'}
                   </PopoverMenuButton>
                 )}
+                {isOwner && onTransferOwnership && (
+                  <PopoverMenuButton
+                    disabled={busy}
+                    className="min-h-9 text-sm [&_svg]:size-4"
+                    onClick={() =>
+                      void run(() =>
+                        onTransferOwnership(familyId, member.user_id),
+                      )
+                    }
+                  >
+                    <ArrowUp />
+                    Transfer Ownership
+                  </PopoverMenuButton>
+                )}
                 {onRemoveMember && (
                   <PopoverMenuButton
                     disabled={busy}
@@ -269,7 +291,11 @@ function EditFamilyBody({
       <Input
         id={`${id}-name`}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => {
+          nameRef.current = event.target.value;
+          setName(nameRef.current);
+          setError('');
+        }}
         onBlur={saveName}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
@@ -279,6 +305,7 @@ function EditFamilyBody({
         className="mt-1 mb-4 h-10 border-border text-base md:text-base"
       />
       <form
+        className={showInvites ? undefined : 'hidden'}
         onSubmit={(event) => {
           event.preventDefault();
           if (!canManage || !onInvite || busy) return;
