@@ -17,7 +17,8 @@ import {
   type GetPostsOptions,
   type PostPage,
 } from '@/lib/posts/posts-api';
-import type { FeedType, Post, PostComment, PostInput } from '@/types/post';
+import type { Post, PostComment, PostInput } from '@/types/post';
+import type { PostFeed } from '@/lib/posts/posts-api';
 
 // ---------- Cache keys ----------
 // Every post query starts with 'posts', so invalidating ['posts'] refreshes
@@ -25,7 +26,7 @@ import type { FeedType, Post, PostComment, PostInput } from '@/types/post';
 export const postKeys = {
   all: ['posts'] as const,
   feeds: ['posts', 'feed'] as const,
-  feed: (feed: FeedType) => ['posts', 'feed', feed] as const,
+  feed: (feed: PostFeed) => ['posts', 'feed', feed] as const,
   detail: (id: string) => ['posts', 'detail', id] as const,
   // Kept outside 'posts' so refreshing posts doesn't re-ask for every comment
   commentLiked: (commentId: string, userId?: string) =>
@@ -81,17 +82,25 @@ const alreadyDone = (e: unknown, like: boolean) =>
 
 // A feed with "load more": each page asks for the posts after the last cursor.
 export function useFeed(
-  feed: FeedType,
+  feed: PostFeed,
   filters: Omit<GetPostsOptions, 'cursor' | 'limit'> = {},
+  { enabled = true }: { enabled?: boolean } = {},
 ) {
   return useInfiniteQuery({
     queryKey: [...postKeys.feed(feed), filters],
     queryFn: ({ pageParam }) =>
       api.getPosts(feed, { ...filters, cursor: pageParam }),
     initialPageParam: null as string | null,
+    enabled,
     // undefined = no more pages, so hasNextPage becomes false
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
   });
+}
+
+// Profile pages share the same post conversion, pagination, and cache updates
+// as the main feed instead of maintaining a second post implementation.
+export function useUserPosts(userId?: string) {
+  return useFeed({ authorId: userId ?? '' }, {}, { enabled: Boolean(userId) });
 }
 
 // One post (data is null when it doesn't exist)

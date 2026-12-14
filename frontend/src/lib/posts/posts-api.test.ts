@@ -199,6 +199,51 @@ describe('getPosts', () => {
     expect(url.searchParams.getAll('time_complexity')).toEqual(['O(n)']);
     expect(url.searchParams.get('q')).toBe('hash map');
   });
+  // uses the profile endpoint and normalizes its camel case post response
+  it('loads one users posts through the shared feed api', async () => {
+    reply(200, {
+      posts: [
+        {
+          id: 'profile-post',
+          author: { id: 'profile-user', username: 'maya' },
+          problemNumber: 7,
+          problemName: 'Reverse Integer',
+          difficulty: 'Medium',
+          description: 'Solved it without converting to a string',
+          solutionUrl: 'https://leetcode.com/problems/reverse-integer',
+          timeComplexity: 'O(log n)',
+          tags: ['Math'],
+          likeCount: 4,
+          likedByMe: true,
+          comments: [],
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: null,
+        },
+      ],
+      nextCursor: null,
+      hasMore: false,
+    });
+
+    const page = await api.getPosts({ authorId: 'profile-user' });
+    const url = new URL(String(fetchMock.mock.calls[0][0]), 'http://x');
+
+    expect(url.pathname).toBe('/posts/user/profile-user');
+    expect(page.posts[0]).toMatchObject({
+      id: 'profile-post',
+      author: { id: 'profile-user', username: 'maya' },
+      problem: {
+        number: 7,
+        title: 'Reverse Integer',
+        difficulty: 'Medium',
+        tags: ['Math'],
+      },
+      description: 'Solved it without converting to a string',
+      solution: 'https://leetcode.com/problems/reverse-integer',
+      timeComplexity: 'O(log n)',
+      likeCount: 4,
+      likedByMe: true,
+    });
+  });
 });
 
 describe('turning backend rows into posts', () => {

@@ -32,9 +32,9 @@ type CommentRow = {
 
 // One row from the backend (matches the migrations)
 type PostRow = {
-  post_id: string;
-  user_id: string;
-  problem_number: number;
+  post_id?: string;
+  user_id?: string;
+  problem_number?: number;
   like_count: number | null;
   post_description: string | null;
   user_solution: string | null;
@@ -49,6 +49,14 @@ type PostRow = {
   };
   likedByMe?: boolean;
   comments?: CommentRow[];
+  id?: string;
+  problemNumber?: number;
+  description?: string | null;
+  solutionUrl?: string | null;
+  timeComplexity?: string | null;
+  likeCount?: number | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   problemName?: string | null;
   difficulty?: Difficulty | null;
   problemLink?: string | null;
@@ -73,6 +81,8 @@ export type PostPage = {
   hasMore: boolean;
 };
 
+export type PostFeed = FeedType | { authorId: string };
+
 // ---------- Helpers ----------
 
 // Backend comment -> the PostComment shape the UI uses
@@ -94,12 +104,20 @@ function toComment(c: CommentRow): PostComment {
 // Backend row -> the Post shape the UI uses.
 // If a field name below doesn't match types/post.ts, fix it here only.
 function toPost(row: PostRow): Post {
+  const problemNumber = row.problem_number ?? row.problemNumber;
+  const id = row.post_id ?? row.id;
+  const authorId = row.user_id ?? row.author?.id;
+
+  if (problemNumber === undefined || !id || !authorId) {
+    throw new Error('Post response is missing required fields');
+  }
+
   const problem: Problem = {
-    number: row.problem_number,
+    number: problemNumber,
     title:
       row.problemName ??
       row.problems?.problem_title ??
-      `Problem ${row.problem_number}`,
+      `Problem ${problemNumber}`,
     description:
       row.problemDescription ?? row.problems?.problem_description ?? undefined,
     difficulty: row.difficulty ?? row.problems?.problem_difficulty ?? undefined,
@@ -111,9 +129,9 @@ function toPost(row: PostRow): Post {
     tags: row.tags ?? row.problems?.problem_tags ?? row.problems?.tags ?? [],
   };
   return {
-    id: row.post_id,
+    id,
     author: {
-      id: row.user_id,
+      id: authorId,
       username: row.author?.username ?? 'user',
     },
     problem,
@@ -121,14 +139,14 @@ function toPost(row: PostRow): Post {
     problemName: problem.title,
     difficulty: problem.difficulty,
     tags: problem.tags,
-    description: row.post_description ?? '',
-    solution: row.user_solution ?? '',
-    timeComplexity: row.user_time_complexity ?? '',
-    likeCount: row.like_count ?? 0,
+    description: row.post_description ?? row.description ?? '',
+    solution: row.user_solution ?? row.solutionUrl ?? '',
+    timeComplexity: row.user_time_complexity ?? row.timeComplexity ?? '',
+    likeCount: row.like_count ?? row.likeCount ?? 0,
     likedByMe: row.likedByMe ?? false,
     comments: (row.comments ?? []).map(toComment),
-    createdAt: row.created_at ?? '',
-    updatedAt: row.updated_at ?? undefined,
+    createdAt: row.created_at ?? row.createdAt ?? '',
+    updatedAt: row.updated_at ?? row.updatedAt ?? undefined,
   };
 }
 
@@ -158,7 +176,7 @@ export type GetPostsOptions = {
 
 // One page of posts, newest first. Call again with nextCursor for more.
 export async function getPosts(
-  feed: FeedType = 'main',
+  feed: PostFeed = 'main',
   {
     cursor,
     limit = 20,
@@ -182,7 +200,12 @@ export async function getPosts(
     params.set('problem_number', String(problemNumber));
   if (cursor) params.set('cursor', cursor);
 
-  const path = feed === 'following' ? '/posts/following' : '/posts';
+  const path =
+    typeof feed === 'object'
+      ? `/posts/user/${encodeURIComponent(feed.authorId)}`
+      : feed === 'following'
+        ? '/posts/following'
+        : '/posts';
   const page = await apiFetch<{
     posts: PostRow[];
     nextCursor: string | null;
