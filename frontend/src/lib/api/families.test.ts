@@ -28,7 +28,7 @@ describe('families api', () => {
   // creating a family sends its name to the authenticated families endpoint
   it('creates a family with its name', async () => {
     apiFetch.mockResolvedValue({ id: familyId, name: 'Graph Grinders' });
-    await createFamily('Graph Grinders');
+    await createFamily({ name: 'Graph Grinders' });
     expect(apiFetch).toHaveBeenCalledWith('/families', {
       method: 'POST',
       body: JSON.stringify({ name: 'Graph Grinders' }),

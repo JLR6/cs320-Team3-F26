@@ -8,6 +8,10 @@ export interface Family {
   updated_at: string | null;
 }
 
+export interface FamilyInput {
+  name: string;
+}
+
 export interface FamilyRole {
   family_id: string;
   user_id: string;
@@ -30,7 +34,7 @@ export interface FamilyMember {
 export const getFamilies = () => apiFetch<Family[]>('/families');
 export const getFamily = (familyId: string) =>
   apiFetch<Family>(`/families/${encodeURIComponent(familyId)}`);
-export const createFamily = (name: string) =>
+export const createFamily = ({ name }: FamilyInput) =>
   apiFetch<Family>('/families', {
     method: 'POST',
     body: JSON.stringify({ name }),

@@ -110,6 +110,11 @@ describe('AppSidebar', () => {
     expect(home).toBeInTheDocument();
     expect(home).toHaveAttribute('href', '/');
 
+    // following
+    const following = screen.getByRole('link', { name: 'Following' });
+    expect(following).toBeInTheDocument();
+    expect(following).toHaveAttribute('href', '/following');
+
     // sign up
     const signUp = screen.getByRole('link', { name: 'Sign up' });
     expect(signUp).toBeInTheDocument();
@@ -121,7 +126,7 @@ describe('AppSidebar', () => {
     expect(logIn).toHaveAttribute('href', '/login');
 
     // only those links
-    expect(screen.getAllByRole('link').length).toEqual(5);
+    expect(screen.getAllByRole('link').length).toEqual(6);
   });
 
   // helper function that verifies the constants in the logged in state
@@ -168,7 +173,7 @@ describe('AppSidebar', () => {
     );
 
     // no families or other links
-    expect((await screen.findAllByRole('link')).length).toEqual(5);
+    expect((await screen.findAllByRole('link')).length).toEqual(6);
   });
 
   it('renders the logged in state (families)', async () => {
@@ -193,7 +198,7 @@ describe('AppSidebar', () => {
     expect(familyB).toHaveAttribute('href', '/family/2');
 
     // no other links
-    expect((await screen.findAllByRole('link')).length).toEqual(7);
+    expect((await screen.findAllByRole('link')).length).toEqual(8);
   });
 
   it('renders the logged in state (pfp)', async () => {

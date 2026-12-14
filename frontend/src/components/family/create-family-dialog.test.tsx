@@ -47,7 +47,7 @@ describe('CreateFamilyDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Create Family' }));
 
     await waitFor(() =>
-      expect(createFamily).toHaveBeenCalledWith('Graph Grinders'),
+      expect(createFamily).toHaveBeenCalledWith({ name: 'Graph Grinders' }),
     );
     expect(notifyFamiliesChanged).toHaveBeenCalledOnce();
     expect(onOpenChange).toHaveBeenCalledWith(false);

@@ -9,8 +9,8 @@ import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
 import { useUser } from '@/hooks/use-user';
+import { apiFetch } from '@/lib/api/client';
 import { getProfilePictureUrl } from '@/lib/api/users';
-import { getFamilies } from '@/lib/api/families';
 
 import {
   House,

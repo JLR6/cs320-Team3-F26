@@ -196,7 +196,7 @@ describe('FamilyContent', () => {
       'family-1',
       'challenge-1',
     );
-    expect(screen.getByRole('link', { name: 'Challenges' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Challenges' })).toHaveAttribute(
       'href',
       '/family/family-1/challenges',
     );

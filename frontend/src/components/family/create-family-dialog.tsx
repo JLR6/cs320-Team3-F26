@@ -32,7 +32,7 @@ export function CreateFamilyDialog({
     setSaving(true);
     setError('');
     try {
-      const family = await createFamily(trimmed);
+      const family = await createFamily({ name: trimmed });
       notifyFamiliesChanged();
       setName('');
       onOpenChange(false);
