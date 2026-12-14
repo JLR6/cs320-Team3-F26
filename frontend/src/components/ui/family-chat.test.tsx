@@ -1,15 +1,15 @@
-import { render, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FamilyChat } from './family-chat';
 
 const m = vi.hoisted(() => {
   const orderMock = vi.fn();
   const eqMock = vi.fn(() => ({ order: orderMock }));
   const selectMock = vi.fn(() => ({ eq: eqMock }));
-  const upsertMock = vi.fn();
-  const fromMock = vi.fn(() => ({ select: selectMock, upsert: upsertMock }));
+  const insertMock = vi.fn();
+  const fromMock = vi.fn(() => ({ select: selectMock, insert: insertMock }));
   return {
-    upsertMock,
+    insertMock,
     fromMock,
     selectMock,
     eqMock,
@@ -19,9 +19,7 @@ const m = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    from: m.fromMock,
-  }),
+  createClient: () => ({ from: m.fromMock }),
 }));
 
 vi.mock('@/components/realtime-chat', () => ({
@@ -31,91 +29,128 @@ vi.mock('@/components/realtime-chat', () => ({
   },
 }));
 
+const createdAt = '2026-12-14T12:00:00.000Z';
 const message = {
-  id: '1',
-  user: { name: 'testuser' },
+  id: 'message-1',
+  user: { id: 'user-1', name: 'testuser' },
   content: 'Hello, world!',
-  createdAt: new Date().toISOString(),
+  createdAt,
 };
 
-type ChatMessage = typeof message;
-
 type RealtimeChatProps = {
-  messages: ChatMessage[];
+  messages: (typeof message)[];
   roomName: string;
   username: string;
-  onMessage: (messages: ChatMessage[]) => void | Promise<void>;
+  userId: string;
+  onMessage: (messages: (typeof message)[]) => void | Promise<void>;
 };
 
 const db = {
-  id: '1',
-  username: 'testuser',
-  content: 'Hello, world!',
-  created_at: message.createdAt,
+  message_id: 'message-1',
+  user_id: 'user-1',
+  message_string: 'Hello, world!',
+  created_at: createdAt,
 };
+
+function renderFamilyChat() {
+  return render(
+    <FamilyChat
+      familyId="family-1"
+      userId="user-1"
+      username="testuser"
+      memberNames={{ 'user-1': 'testuser', 'user-2': 'otheruser' }}
+    />,
+  );
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.upsertMock.mockResolvedValue({ error: null });
+  m.insertMock.mockResolvedValue({ error: null });
 });
 
 describe('FamilyChat', () => {
-  it('Maps initial messages correctly', async () => {
+  // maps stored family messages into the shared realtime message shape
+  it('loads stored family messages', async () => {
     m.orderMock.mockResolvedValueOnce({ data: [db], error: null });
-    render(<FamilyChat familyId="family1" username="testuser" />);
+    renderFamilyChat();
 
     await waitFor(() => expect(getChatProps().messages).toEqual([message]));
 
     expect(m.fromMock).toHaveBeenCalledWith('family_messages');
-    expect(m.selectMock).toHaveBeenCalledWith('*');
-    expect(m.eqMock).toHaveBeenCalledWith('family_id', 'family1');
+    expect(m.selectMock).toHaveBeenCalledWith(
+      'message_id, user_id, message_string, created_at',
+    );
+    expect(m.eqMock).toHaveBeenCalledWith('family_id', 'family-1');
     expect(m.orderMock).toHaveBeenCalledWith('created_at', { ascending: true });
-    expect(getChatProps().roomName).toBe('family-family1');
-    expect(getChatProps().username).toBe('testuser');
+    expect(getChatProps()).toMatchObject({
+      roomName: 'family-family-1',
+      username: 'testuser',
+      userId: 'user-1',
+    });
   });
 
-  it('Handles new messages correctly', async () => {
+  // inserts only new messages created by the signed in family member
+  it('persists new local messages once', async () => {
     m.orderMock.mockResolvedValueOnce({ data: [], error: null });
-    render(<FamilyChat familyId="family1" username="testuser" />);
+    renderFamilyChat();
 
     await waitFor(() => expect(getChatProps().messages).toEqual([]));
-
-    const newMessages = [
-      { ...message },
-      { ...message, id: '2', user: { name: 'otheruser' } },
-    ];
-
-    await getChatProps().onMessage(newMessages);
-
-    expect(m.upsertMock).toHaveBeenCalledWith([
+    await getChatProps().onMessage([
+      message,
       {
-        id: '1',
-        family_id: 'family1',
-        username: 'testuser',
-        content: 'Hello, world!',
-        created_at: message.createdAt,
+        ...message,
+        id: 'message-2',
+        user: { id: 'user-2', name: 'otheruser' },
       },
     ]);
+
+    expect(m.insertMock).toHaveBeenCalledWith([
+      {
+        message_id: 'message-1',
+        family_id: 'family-1',
+        user_id: 'user-1',
+        message_string: 'Hello, world!',
+        created_at: createdAt,
+      },
+    ]);
+
+    await getChatProps().onMessage([message]);
+    expect(m.insertMock).toHaveBeenCalledTimes(1);
   });
 
-  it('Does not upsert messages from other users', async () => {
-    m.orderMock.mockResolvedValueOnce({ data: [], error: null });
-    render(<FamilyChat familyId="family1" username="testuser" />);
+  // never rewrites stored history or persists another members messages
+  it('skips stored and remote messages', async () => {
+    m.orderMock.mockResolvedValueOnce({ data: [db], error: null });
+    renderFamilyChat();
 
-    await waitFor(() => expect(getChatProps().messages).toEqual([]));
+    await waitFor(() => expect(getChatProps().messages).toEqual([message]));
+    await getChatProps().onMessage([
+      message,
+      {
+        ...message,
+        id: 'message-2',
+        user: { id: 'user-2', name: 'otheruser' },
+      },
+    ]);
 
-    const newMessages = [{ ...message, id: '2', user: { name: 'otheruser' } }];
+    expect(m.insertMock).not.toHaveBeenCalled();
+  });
 
-    await getChatProps().onMessage(newMessages);
+  // shows a readable error when the family message query is rejected
+  it('reports a message loading failure', async () => {
+    m.orderMock.mockResolvedValueOnce({
+      data: null,
+      error: new Error('offline'),
+    });
+    renderFamilyChat();
 
-    expect(m.upsertMock).not.toHaveBeenCalled();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load family chat',
+    );
   });
 });
 
-// Helper func to check chat props
 function getChatProps() {
-  if (!m.chat.props) {
-    throw new Error('Chat props are not set');
-  }
+  if (!m.chat.props) throw new Error('Chat props are not set');
   return m.chat.props;
 }

@@ -19,6 +19,7 @@ const {
   routerReplace,
   notifyFamiliesChanged,
   useUser,
+  familyChat,
 } = vi.hoisted(() => ({
   addFamilyAdmin: vi.fn(),
   deleteFamily: vi.fn(),
@@ -36,6 +37,7 @@ const {
   routerReplace: vi.fn(),
   notifyFamiliesChanged: vi.fn(),
   useUser: vi.fn(),
+  familyChat: { props: null as FamilyChatProps | null },
 }));
 
 vi.mock('@/lib/api/families', () => ({
@@ -72,6 +74,12 @@ vi.mock('@/components/ui/leaderboard', () => ({
         .join(', ')}
     </p>
   ),
+}));
+vi.mock('@/components/ui/family-chat', () => ({
+  FamilyChat: (props: FamilyChatProps) => {
+    familyChat.props = props;
+    return <p>family chat</p>;
+  },
 }));
 vi.mock('@/components/ui/edit-family', () => ({
   EditFamily: ({
@@ -129,6 +137,13 @@ vi.mock('@/components/ui/edit-family', () => ({
 
 import { FamilyContent } from './family-content';
 
+type FamilyChatProps = {
+  familyId: string;
+  userId: string;
+  username: string;
+  memberNames: Record<string, string>;
+};
+
 const family = {
   id: 'family-1',
   name: 'Graph Grinders',
@@ -168,7 +183,10 @@ const challenge = {
 describe('FamilyContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useUser.mockReturnValue({ id: 'owner-1' });
+    useUser.mockReturnValue({
+      id: 'owner-1',
+      user_metadata: { username: 'Owner' },
+    });
     getFamily.mockResolvedValue(family);
     getFamilyOwner.mockResolvedValue(owner);
     getFamilyAdmins.mockResolvedValue([]);
@@ -201,6 +219,19 @@ describe('FamilyContent', () => {
       'href',
       '/family/family-1/challenges',
     );
+  });
+
+  // passes the signed in member and known roster names to the family chat
+  it('connects the family chat to the current family', async () => {
+    render(<FamilyContent familyId="family-1" />);
+
+    expect(await screen.findByText('family chat')).toBeInTheDocument();
+    expect(familyChat.props).toEqual({
+      familyId: 'family-1',
+      userId: 'owner-1',
+      username: 'Owner',
+      memberNames: { 'member-1': 'Member', 'owner-1': 'Owner' },
+    });
   });
 
   // lets an owner remove members and transfer ownership through the connected editor

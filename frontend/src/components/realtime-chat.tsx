@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 interface RealtimeChatProps {
   roomName: string;
   username: string;
+  userId?: string;
   onMessage?: (messages: ChatMessage[]) => void;
   messages?: ChatMessage[];
 }
@@ -28,6 +29,7 @@ interface RealtimeChatProps {
 export const RealtimeChat = ({
   roomName,
   username,
+  userId,
   onMessage,
   messages: initialMessages = [],
 }: RealtimeChatProps) => {
@@ -40,6 +42,7 @@ export const RealtimeChat = ({
   } = useRealtimeChat({
     roomName,
     username,
+    userId,
   });
   const [newMessage, setNewMessage] = useState('');
 
@@ -93,8 +96,11 @@ export const RealtimeChat = ({
         <div className="space-y-1">
           {allMessages.map((message, index) => {
             const prevMessage = index > 0 ? allMessages[index - 1] : null;
-            const showHeader =
-              !prevMessage || prevMessage.user.name !== message.user.name;
+            const sameAuthor =
+              prevMessage &&
+              (prevMessage.user.id && message.user.id
+                ? prevMessage.user.id === message.user.id
+                : prevMessage.user.name === message.user.name);
 
             return (
               <div
@@ -103,8 +109,12 @@ export const RealtimeChat = ({
               >
                 <ChatMessageItem
                   message={message}
-                  isOwnMessage={message.user.name === username}
-                  showHeader={showHeader}
+                  isOwnMessage={
+                    message.user.id && userId
+                      ? message.user.id === userId
+                      : message.user.name === username
+                  }
+                  showHeader={!sameAuthor}
                 />
               </div>
             );
@@ -118,7 +128,7 @@ export const RealtimeChat = ({
       >
         <Input
           className={cn(
-            'rounded-full bg-background text-sm transition-all duration-300',
+            'rounded-md bg-background text-sm transition-all duration-300',
             isConnected && newMessage.trim() ? 'w-[calc(100%-36px)]' : 'w-full',
           )}
           type="text"
@@ -129,7 +139,7 @@ export const RealtimeChat = ({
         />
         {isConnected && newMessage.trim() && (
           <Button
-            className="aspect-square rounded-full animate-in fade-in slide-in-from-right-4 duration-300"
+            className="aspect-square rounded-md animate-in fade-in slide-in-from-right-4 duration-300"
             type="submit"
             disabled={!isConnected}
           >
