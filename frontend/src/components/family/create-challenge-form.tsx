@@ -34,6 +34,15 @@ export function CreateChallengeForm({
   const [easy, setEasy] = useState(String(challenge?.required_easy ?? 0));
   const [medium, setMedium] = useState(String(challenge?.required_medium ?? 0));
   const [hard, setHard] = useState(String(challenge?.required_hard ?? 0));
+  const [pointsEasy, setPointsEasy] = useState(
+    String(challenge?.points_easy ?? 1),
+  );
+  const [pointsMedium, setPointsMedium] = useState(
+    String(challenge?.points_medium ?? 2),
+  );
+  const [pointsHard, setPointsHard] = useState(
+    String(challenge?.points_hard ?? 3),
+  );
   const [startDate, setStartDate] = useState(
     challenge?.start_date ?? new Date().toISOString().slice(0, 10),
   );
@@ -59,6 +68,12 @@ export function CreateChallengeForm({
 
     if (counts.some((value) => !/^\d+$/.test(value) || Number(value) > 100)) {
       setError('Problem requirements must be between 0 and 100.');
+      return;
+    }
+
+    const points = [pointsEasy, pointsMedium, pointsHard];
+    if (points.some((value) => !/^\d+$/.test(value) || Number(value) > 100)) {
+      setError('Points per problem must be between 0 and 100.');
       return;
     }
 
@@ -94,6 +109,9 @@ export function CreateChallengeForm({
         required_easy: Number(easy),
         required_medium: Number(medium),
         required_hard: Number(hard),
+        points_easy: Number(pointsEasy),
+        points_medium: Number(pointsMedium),
+        points_hard: Number(pointsHard),
         start_date: startDate,
         end_date: endDate,
         problem_order: problemNumbers,
@@ -148,6 +166,38 @@ export function CreateChallengeForm({
                 { label: 'Easy', value: easy, set: setEasy },
                 { label: 'Medium', value: medium, set: setMedium },
                 { label: 'Hard', value: hard, set: setHard },
+              ].map((field) => (
+                <div className="space-y-2" key={field.label}>
+                  <Label htmlFor={field.label}>{field.label}</Label>
+                  <Input
+                    id={field.label}
+                    type="number"
+                    min="0"
+                    max="100"
+                    required
+                    value={field.value}
+                    onChange={(e) => field.set(e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="font-medium">Points per Solved Problem</h3>
+            <p className="text-sm text-muted-foreground">
+              Set the points earned for each difficulty.
+            </p>
+
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { label: 'Easy points', value: pointsEasy, set: setPointsEasy },
+                {
+                  label: 'Medium points',
+                  value: pointsMedium,
+                  set: setPointsMedium,
+                },
+                { label: 'Hard points', value: pointsHard, set: setPointsHard },
               ].map((field) => (
                 <div className="space-y-2" key={field.label}>
                   <Label htmlFor={field.label}>{field.label}</Label>

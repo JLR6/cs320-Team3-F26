@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,7 @@ const {
   getFamilyAdmins,
   getFamilyMembers,
   getFamilyOwner,
-  leaveFamily,
+  apiFetch,
   removeFamilyAdmin,
   removeFamilyMember,
   transferFamilyOwnership,
@@ -26,7 +26,7 @@ const {
   getFamilyAdmins: vi.fn(),
   getFamilyMembers: vi.fn(),
   getFamilyOwner: vi.fn(),
-  leaveFamily: vi.fn(),
+  apiFetch: vi.fn(),
   removeFamilyAdmin: vi.fn(),
   removeFamilyMember: vi.fn(),
   transferFamilyOwnership: vi.fn(),
@@ -45,12 +45,12 @@ vi.mock('@/lib/api/families', () => ({
   getFamilyAdmins,
   getFamilyMembers,
   getFamilyOwner,
-  leaveFamily,
   removeFamilyAdmin,
   removeFamilyMember,
   transferFamilyOwnership,
   updateFamily,
 }));
+vi.mock('@/lib/api/client', () => ({ apiFetch }));
 vi.mock('@/lib/api/challenges', () => ({
   getChallenges,
   getChallengeStandings,
@@ -177,6 +177,7 @@ describe('FamilyContent', () => {
     getChallengeStandings.mockResolvedValue([
       { user_id: 'member-1', points: 8 },
     ]);
+    apiFetch.mockResolvedValue(undefined);
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
@@ -271,6 +272,9 @@ describe('FamilyContent', () => {
       screen.getByRole('button', { name: 'Leave Family' }),
     ).toBeInTheDocument();
     expect(
+      screen.getAllByRole('button', { name: 'Leave Family' }),
+    ).toHaveLength(1);
+    expect(
       screen.queryByRole('button', { name: 'Delete Family' }),
     ).not.toBeInTheDocument();
   });
@@ -284,7 +288,18 @@ describe('FamilyContent', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Leave Family' }),
     );
-    await waitFor(() => expect(leaveFamily).toHaveBeenCalledWith('family-1'));
+    expect(apiFetch).not.toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Leave Family',
+      }),
+    );
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith('/user-families/family-1', {
+        method: 'DELETE',
+      }),
+    );
+    expect(notifyFamiliesChanged).toHaveBeenCalled();
     expect(routerReplace).toHaveBeenCalledWith('/feed');
   });
 
@@ -292,11 +307,16 @@ describe('FamilyContent', () => {
   it('reports a leave failure without navigating away', async () => {
     const user = userEvent.setup();
     useUser.mockReturnValue({ id: 'member-1' });
-    leaveFamily.mockRejectedValue(new Error('unable to leave'));
+    apiFetch.mockRejectedValue(new Error('unable to leave'));
     render(<FamilyContent familyId="family-1" />);
 
     await user.click(
       await screen.findByRole('button', { name: 'Leave Family' }),
+    );
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Leave Family',
+      }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'unable to leave',
