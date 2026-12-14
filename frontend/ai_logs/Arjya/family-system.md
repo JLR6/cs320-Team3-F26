@@ -12,7 +12,7 @@ Family System Frontend Integration
 
 ## Resource Usage
 
-Tool and Model(s) Used: Codex (GPT-5)
+Tool and Model(s) Used: Codex (GPT-5) Luna and Terra
 Tokens Used & Dollar Equivalent (if using a free tier, specify how much of your allocation was used): 16% of monthly allocation
 
 ## Chat Log
