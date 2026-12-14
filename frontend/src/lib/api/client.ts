@@ -13,9 +13,12 @@ export class ApiError extends Error {
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
+  accessToken?: string,
 ): Promise<T> {
-  const { data } = await createClient().auth.getSession();
-  const token = data.session?.access_token;
+  // Auth callbacks already have a session and must not use a browser client.
+  const token =
+    accessToken ??
+    (await createClient().auth.getSession()).data.session?.access_token;
 
   const headers = new Headers(init.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);

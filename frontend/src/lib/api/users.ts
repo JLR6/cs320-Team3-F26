@@ -12,6 +12,18 @@ export const userSchema = z.object({
 });
 export type User = z.infer<typeof userSchema>;
 
+export const createUser = async (
+  user: { username: string; email: string },
+  accessToken: string,
+) =>
+  userSchema.parse(
+    await apiFetch(
+      '/users',
+      { method: 'POST', body: JSON.stringify(user) },
+      accessToken,
+    ),
+  );
+
 export const getUser = async (id: string) =>
   userSchema.parse(await apiFetch(`/users/${id}`));
 

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import { signupSchema, type SignupValues } from '@/lib/validation/auth';
 import { createClient } from '@/lib/supabase/client';
+import { ensureUser } from '@/lib/auth/ensure-user';
 import { FieldError } from '@/components/auth/FieldError';
 import { AppCardInput, AppCardButton } from '@/components/app-card';
 
@@ -96,6 +97,15 @@ export function SignupForm() {
       }
 
       if (signUpData.session) {
+        try {
+          await ensureUser(supabase, signUpData.session);
+        } catch {
+          await supabase.auth.signOut({ scope: 'local' });
+          toast.error(
+            'Your account was created, but profile setup failed. Please sign in to try again.',
+          );
+          return;
+        }
         toast.success('Account created successfully!');
         router.replace('/feed');
         router.refresh();

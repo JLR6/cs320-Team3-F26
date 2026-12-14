@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CreateChallengeForm } from '@/components/family/create-challenge-form';
 import { createClient } from '@/lib/supabase/client';
-import { apiFetch } from '@/lib/api/client';
+import { getFamilyOwner, getFamilyAdmins } from '@/lib/api/families';
 import {
   getChallenges,
   deleteChallenge,
@@ -18,8 +18,8 @@ async function canManageFamily(familyId: string) {
   if (!data.user) return false;
 
   const [owner, admins] = await Promise.all([
-    apiFetch<{ user_id: string }>(`/families/${familyId}/owner`),
-    apiFetch<{ user_id: string }[]>(`/families/${familyId}/admins`),
+    getFamilyOwner(familyId),
+    getFamilyAdmins(familyId),
   ]);
 
   return (
