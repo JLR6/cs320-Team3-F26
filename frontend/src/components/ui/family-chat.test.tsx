@@ -89,6 +89,21 @@ describe('FamilyChat', () => {
     });
   });
 
+  // treats database timestamps without an offset as the utc time they were saved from
+  it('normalizes timezone-free stored timestamps to utc', async () => {
+    m.orderMock.mockResolvedValueOnce({
+      data: [{ ...db, created_at: '2026-12-14 12:00:00.000' }],
+      error: null,
+    });
+    renderFamilyChat();
+
+    await waitFor(() =>
+      expect(getChatProps().messages[0]?.createdAt).toBe(
+        '2026-12-14T12:00:00.000Z',
+      ),
+    );
+  });
+
   // inserts only new messages created by the signed in family member
   it('persists new local messages once', async () => {
     m.orderMock.mockResolvedValueOnce({ data: [], error: null });

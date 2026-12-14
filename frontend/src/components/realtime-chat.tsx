@@ -14,6 +14,7 @@ interface RealtimeChatProps {
   roomName: string;
   username: string;
   userId?: string;
+  memberNames?: Record<string, string>;
   onMessage?: (messages: ChatMessage[]) => void;
   messages?: ChatMessage[];
 }
@@ -30,6 +31,7 @@ export const RealtimeChat = ({
   roomName,
   username,
   userId,
+  memberNames,
   onMessage,
   messages: initialMessages = [],
 }: RealtimeChatProps) => {
@@ -62,6 +64,19 @@ export const RealtimeChat = ({
     return sortedMessages;
   }, [initialMessages, realtimeMessages]);
 
+  const displayMessages = useMemo(
+    () =>
+      allMessages.map((message) => {
+        const name = message.user.id
+          ? (memberNames?.[message.user.id] ?? message.user.name)
+          : message.user.name;
+        return name === message.user.name
+          ? message
+          : { ...message, user: { ...message.user, name } };
+      }),
+    [allMessages, memberNames],
+  );
+
   useEffect(() => {
     if (onMessage) {
       onMessage(allMessages);
@@ -88,14 +103,14 @@ export const RealtimeChat = ({
     <div className="flex flex-col h-full w-full bg-background text-foreground antialiased">
       {/* Messages */}
       <div ref={containerRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {allMessages.length === 0 ? (
+        {displayMessages.length === 0 ? (
           <div className="text-center text-sm text-muted-foreground">
             No messages yet. Start the conversation!
           </div>
         ) : null}
         <div className="space-y-1">
-          {allMessages.map((message, index) => {
-            const prevMessage = index > 0 ? allMessages[index - 1] : null;
+          {displayMessages.map((message, index) => {
+            const prevMessage = index > 0 ? displayMessages[index - 1] : null;
             const sameAuthor =
               prevMessage &&
               (prevMessage.user.id && message.user.id

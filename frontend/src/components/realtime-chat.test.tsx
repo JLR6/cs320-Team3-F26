@@ -13,8 +13,15 @@ vi.mock('@/hooks/use-chat-scroll', () => ({
 }));
 vi.mock('@/hooks/use-realtime-chat', () => ({ useRealtimeChat }));
 vi.mock('@/components/chat/presentation/chat-message', () => ({
-  ChatMessageItem: ({ message }: { message: { content: string } }) => (
-    <p>{message.content}</p>
+  ChatMessageItem: ({
+    message,
+  }: {
+    message: { content: string; user: { name: string } };
+  }) => (
+    <p>
+      {message.content}
+      <span>{message.user.name}</span>
+    </p>
   ),
 }));
 
@@ -103,5 +110,30 @@ describe('RealtimeChat', () => {
 
     expect(sendMessage).toHaveBeenCalledWith('hello family');
     expect(input).toHaveValue('');
+  });
+
+  // renders the current family roster name instead of a stale broadcast name
+  it('uses the roster name for a message with a member id', () => {
+    useRealtimeChat.mockReturnValue({
+      messages: [
+        {
+          ...message('member-message', 'hello', '2026-12-01T00:00:00Z'),
+          user: { id: 'member-1', name: 'Old name' },
+        },
+      ],
+      sendMessage,
+      isConnected: true,
+    });
+
+    render(
+      <RealtimeChat
+        roomName="family-1"
+        username="Ava"
+        memberNames={{ 'member-1': 'Current name' }}
+      />,
+    );
+
+    expect(screen.getByText('Current name')).toBeInTheDocument();
+    expect(screen.queryByText('Old name')).not.toBeInTheDocument();
   });
 });

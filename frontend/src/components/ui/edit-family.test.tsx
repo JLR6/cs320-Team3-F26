@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   EditFamily,
@@ -231,8 +231,10 @@ describe('EditFamily', () => {
     const { user, props } = setup({
       onUpdateFamily: vi.fn().mockRejectedValue('unavailable'),
     });
-    await user.clear(screen.getByLabelText('Family Name'));
-    await user.type(screen.getByLabelText('Family Name'), 'New name{Enter}');
+    const name = screen.getByLabelText('Family Name');
+    await user.clear(name);
+    fireEvent.change(name, { target: { value: 'New name' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Unable to save changes. Please try again.',
