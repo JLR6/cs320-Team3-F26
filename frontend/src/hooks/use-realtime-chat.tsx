@@ -1,18 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { createClient } from '@/lib/supabase/client';
 
 interface UseRealtimeChatProps {
   roomName: string;
   username: string;
+  userId?: string;
 }
 
 export interface ChatMessage {
   id: string;
   content: string;
   user: {
+    id?: string;
     name: string;
   };
   createdAt: string;
@@ -20,8 +22,12 @@ export interface ChatMessage {
 
 const EVENT_MESSAGE_TYPE = 'message';
 
-export function useRealtimeChat({ roomName, username }: UseRealtimeChatProps) {
-  const supabase = createClient();
+export function useRealtimeChat({
+  roomName,
+  username,
+  userId,
+}: UseRealtimeChatProps) {
+  const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [channel, setChannel] = useState<ReturnType<
     typeof supabase.channel
@@ -59,6 +65,7 @@ export function useRealtimeChat({ roomName, username }: UseRealtimeChatProps) {
         id: crypto.randomUUID(),
         content,
         user: {
+          id: userId,
           name: username,
         },
         createdAt: new Date().toISOString(),
@@ -73,7 +80,7 @@ export function useRealtimeChat({ roomName, username }: UseRealtimeChatProps) {
         payload: message,
       });
     },
-    [channel, isConnected, username],
+    [channel, isConnected, userId, username],
   );
 
   return { messages, sendMessage, isConnected };

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { EditFamily } from '@/components/ui/edit-family';
 import { Leaderboard, type LeaderboardData } from '@/components/ui/leaderboard';
 import { FamilyHeader } from '@/components/family/family-header';
+import { FamilyChat } from '@/components/ui/family-chat';
 import { useUser } from '@/hooks/use-user';
 import {
   addFamilyAdmin,
@@ -126,6 +127,20 @@ export function FamilyContent({ familyId }: { familyId: string }) {
   const selectedChallenge = overview?.challenges.find(
     (challenge) => challenge.id === selectedChallengeId,
   );
+  const chatUsername =
+    typeof user?.user_metadata?.username === 'string'
+      ? user.user_metadata.username
+      : (user?.email?.split('@')[0] ?? 'Family member');
+  const memberNames = useMemo(() => {
+    const names = Object.fromEntries(
+      (overview?.members ?? []).map((member) => [
+        member.user_id,
+        member.username,
+      ]),
+    );
+    if (user) names[user.id] = chatUsername;
+    return names;
+  }, [chatUsername, overview?.members, user]);
   const leaderboard = useMemo<LeaderboardData | null>(() => {
     if (!overview) return null;
     const standingByUser = new Map(
@@ -269,6 +284,24 @@ export function FamilyContent({ familyId }: { familyId: string }) {
           >
             View Challenges
           </Button>
+        </section>
+
+        <section className="rounded-lg border bg-card p-4 sm:p-6">
+          <h2 className="text-xl font-bold">Family chat</h2>
+          <div className="mt-4 h-96 overflow-hidden rounded-md border">
+            {user ? (
+              <FamilyChat
+                familyId={familyId}
+                userId={user.id}
+                username={chatUsername}
+                memberNames={memberNames}
+              />
+            ) : (
+              <p className="p-4 text-sm text-muted-foreground">
+                Sign in to join the conversation.
+              </p>
+            )}
+          </div>
         </section>
       </div>
 
