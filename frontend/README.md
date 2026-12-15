@@ -1,9 +1,8 @@
 # Frontend CI setup
 
-This directory contains minimal Next.js boilerplate and the tooling required to
-build, format, lint, type-check, and test it in CI. The page is blank; application
-components, styling, data fetching, and feature dependencies are left to the
-frontend developers.
+This directory contains the Next.js application, including authentication, feeds,
+profiles, families, challenges, and the leaderboard demo. It also contains tooling
+to build, format, lint, type-check, and test the frontend.
 
 The frontend uses Node.js 24 and pnpm 10.34.6. Select Node.js 24 with your version
 manager (`nvm use` if you use nvm), then run these commands from the repository root:
@@ -22,8 +21,8 @@ Corepack installation.
 Commit `pnpm-lock.yaml` with dependency changes. Add unit tests matching
 `src/**/*.test.{ts,tsx}` and browser tests under `test/e2e`.
 `pnpm test:coverage` requires at least 90% in all four coverage metrics;
-`pnpm test:e2e` runs Chromium, Firefox, and WebKit. Both currently fail because
-application test suites have not been implemented. GitHub Actions currently skips
+`pnpm test:e2e` runs Chromium, Firefox, and WebKit. Unit tests are implemented;
+coverage and browser checks require their configured thresholds and environment. GitHub Actions currently skips
 application tests in bootstrap mode while keeping formatting, linting, type checks,
 builds, and dependency audits required. See the CI setup guide to enable full test
 enforcement.
