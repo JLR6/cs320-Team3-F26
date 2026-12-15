@@ -5,6 +5,12 @@ Joining, leaving and progress counts are handled by `/user-families`.
 
 All routes require `Authorization: Bearer <Supabase access token>`; families are private.
 
+Members can read the full roster of their own family, including members with no
+challenge points. Apply the root migration
+`20261215000000_allow_family_roster_reads.sql` for the roster SELECT policy;
+the old policy exposed only the caller's membership. This does not grant access
+to other families or permission to update another member's progress.
+
 ## Roles
 
 | Role | How many | Can do |
