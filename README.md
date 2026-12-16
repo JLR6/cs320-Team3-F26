@@ -1,85 +1,112 @@
 # cs320-Team3-F26
 
-A LeetCode inspired social media platform. Users can share completed problems, interact with other users, join families, and participate in weekly coding challenges.
+A LeetCode-inspired social platform for sharing completed coding problems, following other users, joining families, and participating in coding challenges.
 
-## Project Structure
+## Current features
+
+- Supabase authentication, account settings, and user profiles.
+- Public and following feeds, posts, comments, likes, and audio attachments.
+- Problem tracking and LeetCode integration.
+- Families, membership roles, challenges, and leaderboard UI.
+- A local leaderboard preview with sample data and editable family settings.
+
+## Project structure
 
 ```text
 cs320-Team3-F26/
-├── backend/     # NestJS + Node.js + TypeScript + Supabase
-├── frontend/    # Next.js + React + TypeScript
-└── README.md
+├── backend/     # NestJS API, feature modules, and backend tests
+├── frontend/    # Next.js App Router, React UI, and frontend tests
+├── supabase/    # Database configuration and migrations
+├── docs/        # CI and development documentation
+└── scripts/     # CI helpers
 ```
 
-## Setup
+## Requirements
 
-Build and test tooling is configured for GitHub Actions. Application source is
-minimal boilerplate for the frontend and backend developers to implement.
+- Node.js 24 (see `.nvmrc`).
+- npm for the backend and pnpm 10.34.6 for the frontend.
+- A configured Supabase project with this repository's database schema. Running Supabase locally also requires Docker and the Supabase CLI.
 
-See [CI setup](docs/ci.md) for install/build commands, test suite conventions,
-the disposable integration environment, and required GitHub checks. CI runs on
-PRs and pushes to both `main` and `dev`, including merges into `dev`.
+Commands below run from the repository root. If you use nvm, select the runtime with `nvm use`.
 
-Bootstrap mode keeps builds and code-quality checks required while application
-tests are being implemented. Coverage, integration, and E2E checks are temporarily
-skipped; see [CI setup](docs/ci.md) to enable full test enforcement.
+## Install dependencies
 
-### Backend
-Scoop is needed to install the Supabase CLI
-
-Run the following for the Scoop and Supabase CLI Download inside Windows Powershell, as well as the Docker install
-
-**Scoop**
-```
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+```sh
+npm ci --prefix backend
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend install --frozen-lockfile
 ```
 
-**Supabase CLI**
-```
-scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
-scoop install supabase
-```
+The frontend commands use pinned pnpm through npm exec, so a global pnpm installation is optional.
 
-**Docker**
-```
-winget install -e --id Docker.DockerDesktop
-```
+## Configure the environment
 
-### Backend
-Scoop is needed to install the Supabase CLI
+Copy the environment templates:
 
-Run the following for the Scoop and Supabase CLI Download inside Windows Powershell, as well as the Docker install
-
-**Scoop**
-```
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+```sh
+cp frontend/.env.example frontend/.env.local
+cp backend/.env.example backend/.env.local
 ```
 
-**Supabase CLI**
-```
-scoop bucket add supabase https://github.com/supabase/scoop-bucket.git
-scoop install supabase
-```
+Fill in `frontend/.env.local`:
 
-**Docker**
-```
-winget install -e --id Docker.DockerDesktop
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=<Supabase project URL>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<Supabase publishable key>
+NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
+Add the backend's required Supabase settings to `backend/.env.local`; its template currently lists only CORS settings:
 
-## Tech Stack
+```dotenv
+SUPABASE_URL=<same Supabase project URL>
+SUPABASE_ANON_KEY=<Supabase anon key>
+CORS_ORIGINS=http://localhost:3000,https://localhost:3000
+PORT=3001
+```
 
-### Frontend
-- React (Next.js)
-- React Hook Form
-- Zod
+Backend operations that use the admin client also require `SUPABASE_SERVICE_ROLE_KEY`. Administrative problem endpoints use `ADMIN_API_KEY`. Keep these values in the backend environment and never commit credentials.
 
-### Backend
-- TypeScript
-- Node.js
-- NestJS
-- Supabase
-- Vitest
-- Supertest
+Use matching frontend and backend Supabase projects. Database migrations live in `supabase/migrations/`. For a disposable local integration environment, see [CI setup](docs/ci.md).
+
+## Run locally
+
+Start the backend in one terminal:
+
+```sh
+npm --prefix backend run build
+npm --prefix backend start
+```
+
+Start the frontend in another terminal:
+
+```sh
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend dev
+```
+
+Open [the application](http://localhost:3000). The backend listens on port 3001 by default. Rebuild and restart the backend after backend source changes.
+
+## Checks and tests
+
+```sh
+npm --prefix backend run lint
+npm --prefix backend run typecheck
+npm --prefix backend test
+npm --prefix backend run build
+
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend run format:check
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend run lint
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend run typecheck
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend test
+npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend run build
+```
+
+Both applications contain Vitest unit tests. Coverage scripts enforce 90% thresholds. Backend integration tests and frontend Playwright tests have separate scripts; see [CI setup](docs/ci.md) for their environment and commands.
+
+GitHub Actions runs on pull requests and pushes to `main` and `dev`. Bootstrap mode is currently enabled: dependency audits, linting, type checks, builds, frontend formatting, and CI-helper tests run, while application coverage, integration, and E2E checks are skipped. See [the workflow](.github/workflows/ci.yml) for the current enforcement settings.
+
+## Further documentation
+
+- [Frontend setup and families API](frontend/README.md)
+- [CI setup and integration environment](docs/ci.md)
+- [Backend feature documentation](backend/modules/)
+- [LeetCode integration](backend/modules/problems/LEETCODE_INTEGRATION.md)
