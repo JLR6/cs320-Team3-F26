@@ -85,12 +85,6 @@ npm exec --yes --package=pnpm@10.34.6 -- pnpm --dir frontend dev
 
 Open [the application](http://localhost:3000). The backend listens on port 3001 by default. Rebuild and restart the backend after backend source changes.
 
-### Leaderboard demo
-
-With the frontend running and its Supabase environment configured, open [the leaderboard demo](http://localhost:3000/family/demo/leaderboard).
-
-This public preview uses sample scores and local state. You can edit the family name and preview membership changes; changes disappear on reload, and invitation previews send no emails. The preview does not require the backend API to run. Full application features require the backend and Supabase.
-
 ## Checks and tests
 
 ```sh
