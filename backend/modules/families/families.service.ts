@@ -37,11 +37,6 @@ import type { CreateFamilyDto, UpdateFamilyDto } from './dto/family.dto';
 export interface FamilyRecord {
   id: string;
   name: string;
-  required_easy: number;
-  required_medium: number;
-  required_hard: number;
-  reward_decription: string;
-  punishment_decription: string;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -59,6 +54,18 @@ export interface FamilyAdminRecord {
   family_id: string;
   user_id: string;
   created_at: string | null;
+}
+
+/** A family membership with the profile fields safe to show to other family members. */
+export interface FamilyMemberRecord {
+  user_id: string;
+  username: string;
+  profile_picture: string | null;
+  completed_easy: number;
+  completed_medium: number;
+  completed_hard: number;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 /** Shape of a Supabase/PostgREST error we care about. */
@@ -95,15 +102,8 @@ export class FamiliesService {
    */
   async create(accessToken: string, input: CreateFamilyDto): Promise<FamilyRecord> {
     const client = await this.getUserClient(accessToken);
-    // Parameter names match create_family(...) in the migration.
-    const { data, error, status } = await client.rpc('create_family', {
-      p_name: input.name,
-      p_required_easy: input.required_easy,
-      p_required_medium: input.required_medium,
-      p_required_hard: input.required_hard,
-      p_reward_description: input.reward_decription,
-      p_punishment_description: input.punishment_decription,
-    });
+    // create_family(p_name) is defined in 20261208120000_move_requirements_to_challenges.sql.
+    const { data, error, status } = await client.rpc('create_family', { p_name: input.name });
 
     if (error) this.failFunction(error, status, 'Unable to create family');
     return data as FamilyRecord;
@@ -243,6 +243,41 @@ export class FamiliesService {
       p_user_id: userId,
     });
     if (error) this.failFunction(error, status, 'Unable to remove family member');
+  }
+
+  /** Lists an authenticated member's family roster with public profile information. */
+  async findMembers(accessToken: string, familyId: string): Promise<FamilyMemberRecord[]> {
+    const client = await this.getUserClient(accessToken);
+    await this.findVisibleFamily(client, familyId);
+
+    const { data: memberships, error, status } = await client
+      .from('user_families')
+      .select('user_id, completed_easy, completed_medium, completed_hard, created_at, updated_at')
+      .eq('family_id', familyId)
+      .order('created_at', { ascending: true });
+
+    if (error) this.fail(status, 'Unable to fetch family members');
+    const rows = memberships ?? [];
+    if (!rows.length) return [];
+
+    const { data: profiles, error: profileError, status: profileStatus } = await client
+      .from('users')
+      .select('user_id, username, profile_picture')
+      .in('user_id', rows.map((member) => member.user_id));
+
+    if (profileError) this.fail(profileStatus, 'Unable to fetch family member profiles');
+    const profileById = new Map(
+      (profiles ?? []).map((profile) => [profile.user_id, profile]),
+    );
+
+    return rows.map((member) => {
+      const profile = profileById.get(member.user_id);
+      return {
+        ...member,
+        username: profile?.username ?? member.user_id,
+        profile_picture: profile?.profile_picture ?? null,
+      } as FamilyMemberRecord;
+    });
   }
 
   // ---------------------------------------------------------------- helpers

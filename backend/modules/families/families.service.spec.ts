@@ -33,24 +33,20 @@ describe('FamiliesService', () => {
   const family = {
     id: FAMILY_ID,
     name: 'Graph Grinders',
-    required_easy: 3,
-    required_medium: 2,
-    required_hard: 1,
-    reward_decription: 'Winner picks problems',
-    punishment_decription: 'Loser explains a Hard',
     created_at: '2026-10-29T12:00:00',
     updated_at: '2026-10-29T12:00:00',
   };
   const owner = { family_id: FAMILY_ID, user_id: OTHER_ID, created_at: null, updated_at: null };
   const admin = { family_id: FAMILY_ID, user_id: OTHER_ID, created_at: null };
-  const createInput = {
-    name: 'Graph Grinders',
-    required_easy: 3,
-    required_medium: 2,
-    required_hard: 1,
-    reward_decription: 'Winner picks problems',
-    punishment_decription: 'Loser explains a Hard',
+  const member = {
+    user_id: OTHER_ID,
+    completed_easy: 2,
+    completed_medium: 1,
+    completed_hard: 0,
+    created_at: null,
+    updated_at: null,
   };
+  const createInput = { name: 'Graph Grinders' };
 
   /** Queues Supabase Auth's answer to "who is this token?". */
   const loggedIn = () => fetchMock.mockResolvedValueOnce(Response.json({ id: USER_ID }));
@@ -105,7 +101,7 @@ describe('FamiliesService', () => {
   });
 
   describe('create', () => {
-    it('calls create_family with the p_ parameters and returns the family', async () => {
+    it('calls create_family with just the name and returns the family', async () => {
       loggedIn();
       fetchMock.mockResolvedValueOnce(Response.json(family));
       await expect(service.create(TOKEN, createInput)).resolves.toEqual(family);
@@ -113,14 +109,7 @@ describe('FamiliesService', () => {
       const req = lastRequest();
       expect(req.method).toBe('POST');
       expect(req.url.pathname).toBe('/rest/v1/rpc/create_family');
-      expect(req.body).toEqual({
-        p_name: 'Graph Grinders',
-        p_required_easy: 3,
-        p_required_medium: 2,
-        p_required_hard: 1,
-        p_reward_description: 'Winner picks problems',
-        p_punishment_description: 'Loser explains a Hard',
-      });
+      expect(req.body).toEqual({ p_name: 'Graph Grinders' });
     });
 
     it('returns 409 when the user is already in 5 families', async () => {
@@ -342,6 +331,24 @@ describe('FamiliesService', () => {
       const req = lastRequest();
       expect(req.url.pathname).toBe('/rest/v1/rpc/remove_family_member');
       expect(req.body).toEqual({ p_family_id: FAMILY_ID, p_user_id: OTHER_ID });
+    });
+  });
+
+  describe('findMembers', () => {
+    // roster responses combine membership progress with public profile details
+    it('returns the visible family roster', async () => {
+      loggedIn();
+      fetchMock
+        .mockResolvedValueOnce(Response.json([family]))
+        .mockResolvedValueOnce(Response.json([member]))
+        .mockResolvedValueOnce(Response.json([
+          { user_id: OTHER_ID, username: 'member', profile_picture: 'member.jpg' },
+        ]));
+
+      await expect(service.findMembers(TOKEN, FAMILY_ID)).resolves.toEqual([
+        { ...member, username: 'member', profile_picture: 'member.jpg' },
+      ]);
+      expect(lastRequest().url.pathname).toBe('/rest/v1/users');
     });
   });
 

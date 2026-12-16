@@ -10,14 +10,19 @@ export type Problem = {
   tags: string[];
 };
 
-export type PostAuthor = { id: string; username: string };
+export type PostAuthor = {
+  id: string;
+  username: string;
+};
 
 export type PostComment = {
   id: string;
   postId: string;
   author: PostAuthor;
   content: string;
+  likeCount: number;
   createdAt: string;
+  updatedAt?: string; // differs from createdAt once edited
 };
 
 export type Post = {
