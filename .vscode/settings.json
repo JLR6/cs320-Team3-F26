@@ -1,5 +1,8 @@
 {
     "cSpell.words": [
         "leetcode"
-    ]
+    ],
+    "json.schemaDownload.trustedDomains": {
+        "https://supabase.com/schemas/": true
+    }
 }

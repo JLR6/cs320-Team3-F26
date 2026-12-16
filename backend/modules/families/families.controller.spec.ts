@@ -34,7 +34,7 @@ describe('Families HTTP endpoints', () => {
     create: vi.fn(), findAll: vi.fn(), findOne: vi.fn(), update: vi.fn(), remove: vi.fn(),
     findOwner: vi.fn(), transferOwnership: vi.fn(),
     findAdmins: vi.fn(), addAdmin: vi.fn(), removeAdmin: vi.fn(),
-    removeMember: vi.fn(),
+    findMembers: vi.fn(), removeMember: vi.fn(),
   };
 
   beforeAll(async () => {
@@ -67,6 +67,7 @@ describe('Families HTTP endpoints', () => {
       ['PUT', `/families/${FAMILY_ID}/owner`],
       ['GET', `/families/${FAMILY_ID}/admins`],
       ['POST', `/families/${FAMILY_ID}/admins`],
+      ['GET', `/families/${FAMILY_ID}/members`],
       ['DELETE', `/families/${FAMILY_ID}/admins/${USER_ID}`],
       ['DELETE', `/families/${FAMILY_ID}/members/${USER_ID}`],
     ] as const)('%s %s returns 401 without a Bearer token', async (method, path) => {
@@ -101,6 +102,7 @@ describe('Families HTTP endpoints', () => {
       ['PUT', '/families/abc/owner'],
       ['GET', '/families/abc/admins'],
       ['POST', '/families/abc/admins'],
+      ['GET', '/families/abc/members'],
       ['DELETE', `/families/${FAMILY_ID}/admins/abc`],
       ['DELETE', `/families/${FAMILY_ID}/members/abc`],
     ] as const)('%s %s returns 400 for a non-UUID id', async (method, path) => {
@@ -115,24 +117,31 @@ describe('Families HTTP endpoints', () => {
   });
 
   describe('families', () => {
-    it('POST /families creates a family with defaults and returns 201', async () => {
+    it('POST /families creates a family from its trimmed name and returns 201', async () => {
       service.create.mockResolvedValue(family);
       await http().post('/families').set('Authorization', AUTH)
         .send({ name: ' Graph Grinders ' }).expect(201, family);
-      expect(service.create).toHaveBeenCalledWith(TOKEN, {
-        name: 'Graph Grinders',
-        required_easy: 0,
-        required_medium: 0,
-        required_hard: 0,
-        reward_decription: '',
-        punishment_decription: '',
-      });
+      expect(service.create).toHaveBeenCalledWith(TOKEN, { name: 'Graph Grinders' });
     });
 
     it('POST /families returns 400 for an invalid body', async () => {
-      await http().post('/families').set('Authorization', AUTH).send({ required_easy: 2 }).expect(400);
+      await http().post('/families').set('Authorization', AUTH).send({ nickname: 'x' }).expect(400);
       expect(service.create).not.toHaveBeenCalled();
     });
+
+    // The weekly target moved to challenges; old clients get a message saying where it went.
+    it.each(['required_easy', 'required_medium', 'required_hard', 'reward_decription', 'punishment_decription'])(
+      'POST and PATCH reject %s and point to challenges',
+      async (field) => {
+        const res = await http().post('/families').set('Authorization', AUTH)
+          .send({ name: 'A', [field]: 1 }).expect(400);
+        expect(res.body.message).toContain('weekly challenge');
+        await http().patch(`/families/${FAMILY_ID}`).set('Authorization', AUTH)
+          .send({ [field]: 1 }).expect(400);
+        expect(service.create).not.toHaveBeenCalled();
+        expect(service.update).not.toHaveBeenCalled();
+      },
+    );
 
     it('POST /families passes through a 409 (5-family limit)', async () => {
       service.create.mockRejectedValue(new ConflictException('You can belong to at most 5 families'));
@@ -242,6 +251,14 @@ describe('Families HTTP endpoints', () => {
   });
 
   describe('members', () => {
+    // authenticated members can request their family roster
+    it('GET /families/:familyId/members returns the roster', async () => {
+      const members = [{ user_id: USER_ID, username: 'member' }];
+      service.findMembers.mockResolvedValue(members);
+      await http().get(`/families/${FAMILY_ID}/members`).set('Authorization', AUTH).expect(200, members);
+      expect(service.findMembers).toHaveBeenCalledWith(TOKEN, FAMILY_ID);
+    });
+
     it('DELETE /families/:familyId/members/:userId returns 204', async () => {
       service.removeMember.mockResolvedValue(undefined);
       await http().delete(`/families/${FAMILY_ID}/members/${USER_ID}`).set('Authorization', AUTH).expect(204);
